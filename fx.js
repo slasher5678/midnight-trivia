@@ -34,6 +34,8 @@ const fx = (() => {
   addEventListener('pointerdown', wake); addEventListener('keydown', wake);
   const play = {
     tick: () => tone(900, 0, .06, 'square', .05),
+    note: i => { tone([262, 330, 392, 523, 440, 392, 330][i % 7], 0, .12); tone(120, 0, .07, 'sine', .2); },
+    stamp: i => { tone(i ? 523 : 392, 0, .5); tone(i ? 784 : 587, 0, .5); tone(80, 0, .2, 'sine', .3); },
     turn: () => { tone(440, 0, .15); tone(660, .13, .25); },
     lock: () => tone(300, 0, .18),
     right: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .35)),

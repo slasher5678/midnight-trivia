@@ -101,18 +101,18 @@ function midnight(d) {
   }
 }
 const qr = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
-const bar = () => `<header><strong>Midnight Trivia</strong><span id="ny"></span><span class="join">Join: <b>${S.code}</b></span>
+const bar = () => `<header><strong>Trivia Trials</strong><span id="ny"></span><span class="join">Join: <b>${S.code}</b></span>
   ${S.phase !== 'final' ? btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'mini') + btn('End game', { do: 'end' }, 'mini', 'data-sure="Press again to end"') : ''}${btn('Full screen', { local: 'full' }, 'mini')}</header>`;
 const burst = '<svg class="burst" viewBox="-100 -100 200 200" aria-hidden="true">' + Array.from({ length: 24 }, (_, i) => `<g transform="rotate(${i * 15})"><path d="M0 -${i % 2 ? 30 : 38}V-${i % 2 ? 70 : 92}" stroke="${['#ff6a5c', '#fff', '#ffc2d8'][i % 3]}" stroke-width="${i % 2 ? 3 : 5}" stroke-linecap="round"/><circle cy="-${i % 2 ? 80 : 98}" r="2" fill="#fff"/></g>`).join('') + '</svg>';
 const tvScreens = {
   lobby() {
     const url = here + '?room=' + S.code;
-    return `<div class="lobby">${burst}<section class="scan"><h1>Midnight Trivia</h1><div class="qr">${qr(url)}</div>
+    return `<div class="lobby">${burst}<section class="scan"><h1>Trivia Trials</h1><div class="qr">${qr(url)}</div>
       <p>Scan to join, or open<br><b>${esc(url.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</b><br>and type <span class="code">${S.code}</span></p><span id="ny"></span></section>
       <section class="who"><h2>${S.players.length ? S.players.length + (S.players.length === 1 ? ' player' : ' players') + ' in' : 'Waiting for players'}</h2>${roster(false)}
       <p class="sum">${esc(summary())}</p><div class="row">${btn('Start game', { do: 'start' }, 'big', S.players.length ? 'data-go' : 'disabled')}${btn('Game settings', { local: 'panel' }, 'ghost')}${btn('Full screen', { local: 'full' }, 'ghost')}</div>
       <p class="soft">${S.host ? esc(pname(S.host)) + ' is the host and can run everything from their phone.' : 'The first person to join on a phone becomes the host.'}</p></section></div>
-      ${panel ? `<div class="panel"><div><h2>Game settings</h2>${settings()}<h2>Players</h2>${roster(true)}<form id="guestform"><input id="g" maxlength="16" placeholder="Add someone without a phone" aria-label="Name"><button>Add</button></form><div class="row">${btn('Done', { local: 'panel' }, 'big')}${teamMode() ? btn('Shuffle teams', { do: 'shuffle' }, 'ghost') : ''}${btn('New room', { local: 'newroom' }, 'ghost', 'data-sure="Clears everyone. Sure?"')}</div></div></div>` : ''}`;
+      ${panel ? `<div class="panel"><div><h2>Game settings</h2>${settings()}<h2>Players</h2>${roster(true)}<form id="guestform"><input id="g" maxlength="16" placeholder="Add someone without a phone" aria-label="Name"><button>Add</button></form><div class="row">${btn('Done', { local: 'panel' }, 'big')}${teamMode() ? btn('Shuffle teams', { do: 'shuffle' }, 'ghost') : ''}${btn('Play opening', { local: 'opening' }, 'ghost')}${btn('New room', { local: 'newroom' }, 'ghost', 'data-sure="Clears everyone. Sure?"')}</div></div></div>` : ''}`;
   },
   intro() {
     return bar() + `<div class="call">${burst}<p>${S.tie ? 'Tie-breaker' : `Round ${S.round + 1} of ${S.set.rounds}`}</p><h1>${esc(ent().name)}</h1><p>${teamMode() ? esc(members(ent())) : "you're up"}</p>
@@ -144,6 +144,7 @@ async function startTV() {
   local.newroom = () => { panel = false; game.fresh(); link(); game.emit(); };
   act = m => game.handle(m, 'tv');
   S = game.view(); linked = true; link(); drawTV();
+  if (S.phase === 'lobby') playIntro();
   setInterval(() => { game.S.seq = Math.max(game.S.seq + 1, Date.now()); net.send(game.view()); }, 5000);
   awake(); addEventListener('pointerdown', () => { if (!lock || lock.released) awake(); });
 }
@@ -164,6 +165,7 @@ function startPhone() {
     if (inn && old && old.no + old.phase !== S.no + S.phase) { sent = null; if (/^(intro|pick|steal)$/.test(S.phase) && ent().ids.includes(me) && navigator.vibrate) navigator.vibrate([90, 60, 90]); }
     phone();
   }, ok => { linked = ok; if (ok) hello(); phone(); });
+  if (!joined) playIntro(true);
   setInterval(hello, 9000); setInterval(phone, 3000); phone(); awake();
   addEventListener('pointerdown', () => { if (!lock || lock.released) awake(); });
 }
@@ -172,7 +174,7 @@ function phone() {
   if (!S) return paint(`<div class="home">${burst}<h1>Room ${esc(room)}</h1><p>Looking for the TV screen…</p><p class="soft">If this takes more than a few seconds, check the code matches the one on the TV.</p><a class="btn ghost" href="${here}">Change code</a></div>`);
   const mine = S.players.some(p => p.id === me), host = S.host === me, P = S.phase;
   document.body.dataset.phase = P;
-  if (!mine && !joined && !watching) { paint(net_ + `<div class="home">${burst}<h1>Midnight Trivia</h1><p>Room ${esc(room)}</p><form id="nameform"><input id="n" maxlength="16" autocomplete="given-name" placeholder="Your name" aria-label="Your name" value="${esc(name)}"><button class="big">Join game</button></form>${btn('Just watch', { local: 'watch' }, 'ghost')}</div>`); return; }
+  if (!mine && !joined && !watching) { paint(net_ + `<div class="home">${burst}<h1>Trivia Trials</h1><p>Room ${esc(room)}</p><form id="nameform"><input id="n" maxlength="16" autocomplete="given-name" placeholder="Your name" aria-label="Your name" value="${esc(name)}"><button class="big">Join game</button></form>${btn('Just watch', { local: 'watch' }, 'ghost')}</div>`); return; }
   let h = '';
   if (P === 'lobby') h = lobbyPhone(host, mine);
   else {
@@ -205,18 +207,19 @@ function lobbyPhone(host, mine) {
 const local = {
   panel() { panel = !panel; drawTV(); },
   full() { const d = document, r = d.documentElement; if (d.fullscreenElement) d.exitFullscreen(); else if (r.requestFullscreen) r.requestFullscreen().catch(() => {}); },
+  opening() { panel = false; drawTV(); playIntro(); },
   watch() { watching = true; phone(); },
   tv() { local.full(); history.replaceState(null, '', '?tv'); startTV(); },
   async share(m, b) {
     const url = here + '?room=' + room;
-    try { if (navigator.share) return await navigator.share({ title: 'Midnight Trivia', text: 'Join the trivia game', url }); await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; }
+    try { if (navigator.share) return await navigator.share({ title: 'Trivia Trials', text: 'Join the trivia game', url }); await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; }
     catch (e) { if (e.name !== 'AbortError') prompt('Copy this link', url); }
   }
 };
 if (args.has('tv')) startTV();
 else if (args.get('room')) { room = args.get('room').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6); startPhone(); }
 else {
-  document.body.className = 'phone';
-  paint(`<div class="home">${burst}<h1>Midnight Trivia</h1><p>Type the code on the TV</p><form id="codeform"><input id="c" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code" placeholder="CODE"><button class="big">Join on this phone</button></form>
+  document.body.className = 'phone'; playIntro(true);
+  paint(`<div class="home">${burst}<h1>Trivia Trials</h1><p>Type the code on the TV</p><form id="codeform"><input id="c" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code" placeholder="CODE"><button class="big">Join on this phone</button></form>
   <p class="soft">On the TV, projector or a device connected to it?</p>${btn('Use this as the big screen', { local: 'tv' }, 'ghost')}<p class="credit">Questions from <a href="https://the-trivia-api.com">The Trivia API</a> (CC BY-NC 4.0) and <a href="https://opentdb.com">Open Trivia DB</a> (CC BY-SA 4.0), filtered.</p></div>`);
 }

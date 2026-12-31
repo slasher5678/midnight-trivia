@@ -83,3 +83,12 @@ form{display:flex;gap:.5em}form button{flex:none}
 #over{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);display:grid;place-items:center;z-index:25;font-family:"Dela Gothic One",sans-serif;text-align:center;line-height:1.05}.ten{font-size:70vh}.hny{font-size:min(24vh,13vw)}
 @media(orientation:portrait){.tv{font-size:min(2.6vw,1.8vh)}.tv .lobby{grid-template-columns:100%;overflow:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* opening animation */
+#intro{position:fixed;top:0;right:0;bottom:0;left:0;background:#fff;overflow:hidden;z-index:28;cursor:pointer;transition:transform .38s cubic-bezier(.7,0,.9,.4)}
+#intro.bye{transform:translateY(-101%);pointer-events:none}
+.note{position:absolute;top:0;left:0;opacity:0;padding:.75em .8em;font-family:Rubik,sans-serif;font-weight:500;line-height:1.08;letter-spacing:-.025em;background:var(--c);clip-path:polygon(0 0,100% 0,100% 74%,74% 100%,0 100%);transition:transform .11s cubic-bezier(.2,1.4,.5,1)}
+.note.on{opacity:1}.note::after{content:"";position:absolute;right:0;bottom:0;width:26%;height:26%;background:var(--f);clip-path:polygon(0 0,100% 0,0 100%)}
+.name{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:"Dela Gothic One",Rubik,sans-serif;line-height:.98;color:#14131a;text-align:center;white-space:nowrap}
+.name b{display:block;font-weight:400;visibility:hidden;transform:scale(1.35);transition:transform .11s cubic-bezier(.2,1.4,.5,1)}
+.name.one b:first-child,.name.two b{visibility:visible;transform:none}
