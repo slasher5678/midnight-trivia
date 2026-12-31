@@ -1,22 +1,23 @@
 // Fireworks and sound
 const fx = (() => {
   const cv = document.getElementById('fw'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let bold = false; const LOUD = ['#ffffff', '#ffe14d', '#ff2f6d', '#7b3ff2', '#1d1713', '#ff7a1a'];
   const cols = ['#e23d5a', '#2469dd', '#f0b91f', '#7b3ff2', '#2fb584', '#ee7fcb'];
   let ps = [], run = false, ac;
   const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
   addEventListener('resize', size); size();
   function burst(x = Math.random(), y = Math.random() * .5 + .1) {
     if (calm) return;
-    const c = cols[Math.random() * cols.length | 0], n = 46, v = Math.min(innerWidth, innerHeight) / 95;
+    const pal = bold ? LOUD : cols, c = pal[Math.random() * pal.length | 0], n = 46, v = Math.min(innerWidth, innerHeight) / 95;
     for (let i = 0; i < n; i++) { const a = i / n * 6.283, s = v * (.55 + Math.random() * .6); ps.push({ x: x * cv.width, y: y * cv.height, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 1, c }); }
     if (ps.length > 900) ps.splice(0, ps.length - 900);
     if (!run) { run = true; requestAnimationFrame(step); }
   }
   function step() {
-    g.clearRect(0, 0, cv.width, cv.height); g.lineCap = 'round'; g.lineWidth = Math.max(2, innerHeight / 260);
+    g.clearRect(0, 0, cv.width, cv.height); g.lineCap = 'round'; g.lineWidth = Math.max(2, innerHeight / (bold ? 105 : 260));
     ps = ps.filter(p => p.l > 0);
     for (const p of ps) {
-      g.globalAlpha = p.l; g.strokeStyle = p.c; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 3, p.y - p.vy * 3); g.stroke();
+      g.globalAlpha = bold ? Math.min(1, p.l * 1.8) : p.l; g.strokeStyle = p.c; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 3, p.y - p.vy * 3); g.stroke();
       p.x += p.vx; p.y += p.vy; p.vx *= .975; p.vy = p.vy * .975 + .05; p.l -= .014;
     }
     g.globalAlpha = 1;
@@ -24,7 +25,12 @@ const fx = (() => {
   }
   let showTimer;
   const clear = () => { clearInterval(showTimer); ps = []; g.clearRect(0, 0, cv.width, cv.height); };
-  function show(sec) { clearInterval(showTimer); const end = Date.now() + sec * 1000; showTimer = setInterval(() => { burst(); if (Date.now() > end) clearInterval(showTimer); }, 420); burst(); }
+  let crackAt = 0;
+  function crack() { // a firecracker: a whistle up, then a burst of pops
+    if (!ac || ac.state !== 'running' || Date.now() < crackAt) return; crackAt = Date.now() + 1500; const t = ac.currentTime, o = ac.createOscillator(), w = ac.createGain(); o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(2300, t + .5); w.gain.setValueAtTime(.03, t); w.gain.linearRampToValueAtTime(.0001, t + .5); o.connect(w).connect(ac.destination); o.start(t); o.stop(t + .5);
+    for (let i = 0; i < 16; i++) { const at = t + .5 + (i ? Math.random() * .8 : 0), n = ac.createBuffer(1, 1800, ac.sampleRate), x = n.getChannelData(0); for (let j = 0; j < 1800; j++) x[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / 1800, 3); const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = n; v.gain.value = i ? .1 : .35; s.connect(v).connect(ac.destination); s.start(at); }
+  }
+  function show(sec, loud) { clearInterval(showTimer); bold = !!loud; const end = Date.now() + sec * 1000; showTimer = setInterval(() => { burst(); if (loud) { burst(); crack(); } if (Date.now() > end) clearInterval(showTimer); }, 420); burst(); }
   function tone(f, t, d, type = 'triangle', v = .16) {
     if (!ac || ac.state !== 'running') return;
     const o = ac.createOscillator(), a = ac.createGain(), s = ac.currentTime + t;

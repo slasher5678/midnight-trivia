@@ -193,3 +193,28 @@ body[data-phase=dare] #clip-loser{top:auto;bottom:1.2em;right:1.6em}
 .tv .dare,.tv .call.dare{padding:0 2.2em .6em 14em}.tv .call.dare figure{position:absolute;left:3em;top:50%;margin-top:-5em}.tv .dare .card{width:auto;max-width:100%}
 body[data-phase=dare] #clip-loser{right:auto;left:1.8em;top:50%;bottom:auto;margin-top:-3.4em}
 .tv .roast .card h1{font-size:min(3.6em,calc(28em/var(--n)),calc(48em/var(--l)))}
+
+/* Memes */
+#memes{position:fixed;top:0;left:0;z-index:4;pointer-events:none}.meme{position:fixed;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:memein .38s var(--snap) backwards;pointer-events:none}.meme img{flex:1;min-height:0;width:100%;object-fit:contain}.meme b{flex:none;font-size:1.05em;font-weight:900;line-height:1.1;background:#fff;border:.14em solid var(--ink);border-radius:.5em;padding:.25em .6em;margin-top:.25em;text-align:center;transform:rotate(-2deg)}.meme.bye{animation:memeout .25s ease-in forwards}
+@keyframes memein{from{transform:scale(0) rotate(-25deg)}}@keyframes memeout{to{transform:scale(0) rotate(20deg)}}
+.mv-tap{animation:tap 1.5s infinite;transform-origin:50% 90%}@keyframes tap{0%,40%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.05)}58%{transform:rotate(-1deg)}66%{transform:rotate(4deg) scale(1.05)}76%{transform:rotate(0)}}.panic .mv-tap{animation-duration:.35s}
+.mv-laugh{animation:laugh .42s infinite;transform-origin:50% 100%}@keyframes laugh{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-6%)}}
+.mv-sob{animation:sob 1.1s infinite}@keyframes sob{0%,55%,100%{transform:none}10%,30%,50%{transform:translateY(5%) scaleY(.95)}20%,40%{transform:translateY(-2%)}}
+.mv-puff{animation:puff 2.4s ease-in-out infinite;transform-origin:50% 100%}@keyframes puff{0%,100%{transform:scale(.9)}50%{transform:scale(1.06)}}
+.mv-nod{animation:nod 2.2s ease-in-out infinite}@keyframes nod{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.mv-lean{animation:lean 2.6s ease-in-out infinite;transform-origin:50% 100%}@keyframes lean{0%,100%{transform:rotate(-9deg)}45%,60%{transform:rotate(9deg) translateX(4%)}}
+.mv-droop{animation:droop 3s ease-in-out infinite;transform-origin:50% 100%}@keyframes droop{0%,100%{transform:none}60%{transform:rotate(10deg) translateY(3%)}66%{transform:rotate(-3deg)}}
+.mv-creep{animation:creep 3s infinite}@keyframes creep{0%,55%,100%{transform:scale(.9)}60%,90%{transform:scale(1.08)}65%,75%,85%{transform:scale(1.08) rotate(3deg)}70%,80%{transform:scale(1.08) rotate(-3deg)}}
+.mv-hop{animation:hop .62s ease-in-out infinite}@keyframes hop{0%,100%{transform:translateY(0) rotate(-7deg) scaleY(.94)}50%{transform:translateY(-34%) rotate(7deg)}}
+/* Lift music sits where the topic picture is; the picture moves up beside the round number */
+.mini-topic{display:none}.tv.lift .mini-topic{display:block;flex:none}.tv.lift .mini-topic .obj{width:4.4em;height:4.4em}.tv .p-q .ask figure{width:15.6em;flex:none;text-align:center}.tv.lift .p-q .ask figure .obj{visibility:hidden}.tv .p-q .top>div{margin-right:auto}
+#lift,#cat{position:fixed;right:2.4em;top:8.9em;width:max(200px,15em);height:max(200px,9.6em);border:.18em solid var(--ink);border-radius:.8em;overflow:hidden;box-shadow:.3em .3em 0 var(--ink);background:#111;visibility:hidden;pointer-events:none;z-index:3}.lift #lift{visibility:visible}#lift iframe,#cat iframe{display:block;width:100%;height:100%;border:0}
+#cat{z-index:14;background:#64ed4d}#cat.on{visibility:visible;animation:memein .38s var(--snap)}
+/* Midnight: the page turns the green of the video, so the kitten has the whole screen */
+#cat.full{left:31vw;right:auto;top:calc(50vh - 22vw);width:69vw;height:38.8vw;z-index:27;border:0;border-radius:0;box-shadow:none;animation:none;visibility:hidden}#over.party~#clips #cat.full.on{visibility:visible}
+#over.party{background:#00f01c;background:color(display-p3 .392 .929 .302);overflow:hidden;color:var(--ink)}.ny27{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden}.stand{position:absolute;left:56vw;top:18vh;height:44vh}
+.ny27 h1{position:absolute;z-index:2;left:2vw;top:50%;transform:translateY(-50%);font:900 min(6.1vw,13vh)/.95 Archivo,sans-serif;font-stretch:118%;text-transform:uppercase;text-align:left;letter-spacing:-.02em;margin:0}.ny27 h1 span,.ny27 h1 strong{display:block;width:max-content;animation:beat .62s ease-in-out infinite;transform-origin:0 50%}.ny27 h1 span:nth-child(2){animation-delay:-.15s;font-size:1.42em}.ny27 h1 span:nth-child(3){animation-delay:-.3s;font-size:1.22em}.ny27 h1 strong{animation-delay:-.45s;font-size:1.16em;background:#ff8fcb;border:.05em solid var(--ink);border-radius:.3em;padding:.08em .22em;margin-top:.14em;box-shadow:.07em .07em 0 var(--ink)}@keyframes beat{50%{transform:scale(1.05) rotate(-1.5deg)}}
+.spark{position:absolute;width:1em;height:1em;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:spark 1.5s ease-in-out infinite}.spark:nth-of-type(3n){background:#ffe14d}.spark:nth-of-type(3n+1){background:#ff9fd2}@keyframes spark{0%,100%{transform:scale(0) rotate(0)}50%{transform:scale(1.25) rotate(90deg)}}
+.row27{position:absolute;left:32vw;right:2vw;bottom:-1vh;display:flex;justify-content:space-around;align-items:flex-end}.row27 img{height:15vh}
+.bad{color:#b3261e;font-weight:800;flex-basis:100%;margin:0}
+@media(prefers-reduced-motion:reduce){.meme img,.stand,.spark,.row27 img,.ny27 h1 *{animation:none!important}}

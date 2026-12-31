@@ -8,6 +8,18 @@ const SECS = { quick: { e: 15, m: 20, h: 30 }, normal: { e: 20, m: 30, h: 40 }, 
 const DARES = ['Speak in a movie villain voice until midnight', 'Do your best catwalk across the room', 'Sing the chorus of any song chosen by the winner', 'Dance for 20 seconds with no music', 'Give a dramatic award speech for coming last', 'Do an impression of someone in this room until they guess who', 'Refill everybody\'s drinks', 'Call a friend and sing them Happy New Year', 'Talk like a news reader for the next 10 minutes', 'Hold a plank while the room counts to 20', 'Let the winner pick your next selfie pose, then take it', 'Do the chicken dance, with full commitment', 'Compliment every person in the room, one by one', 'Act out a movie scene until someone names the movie', 'Balance a spoon on your nose for 5 seconds', 'Moonwalk from one end of the room to the other', 'Tell your most embarrassing story, or eat a slice of lemon', 'Be the winner\'s personal waiter for one round of snacks', 'Do ten squats while saying the alphabet', 'Let the room give you a new name until midnight', 'Say a tongue twister three times fast', 'Serenade the nearest snack', 'Do your best animal impression until someone guesses it', 'Wear something silly on your head until midnight', 'Give a weather forecast for this party', 'Rap about the person on your left for 15 seconds', 'Do a slow motion victory lap for the winner', 'Read your last sent text in a romantic voice', 'Show the room your best Bollywood hook step', 'Freeze like a statue until someone makes you laugh', 'Make a New Year\'s resolution the winner chooses', 'Do an air guitar solo on your knees', 'Speak only in questions for the next 5 minutes', 'Lead the room in a 10 second cheer for the winner'];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clean = s => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+/* Real names only: letters, sounds like a word, and not one of the usual jokes. Returns what's wrong, or ''. */
+const FAKE = /^(test\w*|abc\w*|xyz\w*|asdf\w*|qwe\w*|zxc\w*|name|naam|myname|noname|nobody|someone|anyone|anonymous|anon|unknown|guest|user|player|host|admin|winner|loser|champion|legend|boss|king|queen|god|bhagwan|devil|baby|babe|daddy|mummy|mommy|papa|bhai|bro|dude|sir|hacker|noob|pro|sigma|alpha|chad|batman|superman|spiderman|ironman|thor|hulk|joker|harrypotter|shaktimaan|modi|trump|elon|elonmusk|srk|shahrukhkhan|salmankhan|messi|ronaldo|virat kohli|viratkohli|santa|santaclaus|hello|hi|hey|lol|lmao|yes|no|ok|okay|party|drunk|daru|whatever|idk|pizza|cat|dog|billi|kutta|gadha|ullu|sexy|hot|hottie|poo|poop|potty|butt|penis|dick|fuck\w*|shit\w*|bitch\w*|ass|asshole|chutiya|bhosdi\w*|madarchod|behenchod|bhenchod|bkl|mkc|gandu|lund|lode|lauda|randi|harami|kamina|kamine)$/i;
+const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+function badName(raw) {
+  const n = String(raw == null ? '' : raw).normalize('NFC').trim(), low = n.toLowerCase(), flat = low.replace(/[\s.'’-]/g, '');
+  if (!/^[\p{L}\p{M}\s.'’-]+$/u.test(n)) return 'Letters only, please. No numbers, emojis or symbols.';
+  if ([...flat].length < 2) return 'Type your full first name.';
+  const joke = FAKE.test(flat) || low.split(/\s+/).some(w => /^(fuck\w*|shit\w*|bitch\w*|chutiya|madarchod|behenchod|bhenchod|bhosdi\w*|gandu|lund|lauda|randi)$/.test(w));
+  const latin = /^[a-z\u00c0-\u024f]+$/.test(flat), plain = flat.normalize('NFD').replace(/[^a-z]/g, '');
+  const mash = /(.)\1\1/u.test(flat) || (latin && ((plain.length > 3 && !/[aeiouy]/.test(plain)) || /[^aeiouy]{6}/.test(plain) || /^(..+?)\1\1/.test(plain) || KEYS.some(k => { for (let i = 0; i + 4 <= k.length; i++) { const s = k.slice(i, i + 4); if (plain.includes(s) || plain.includes([...s].reverse().join(''))) return true; } })));
+  return joke || mash ? 'Use your real first name, so everyone knows who is playing.' : '';
+}
 const words = (s, n = 40) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 /* Judging a typed answer: exact, then close spelling, then a surname or the start of a title */
 const norm = s => s.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/['.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) (?=.)/, '');
@@ -94,7 +106,7 @@ class Game {
     const me = S.players.find(p => p.id === from);
     switch (m.do) {
       case 'hello': {
-        if (me) { const n = clean(m.name); if (m.rename && n && n !== me.name) { me.name = this.unique(n, me.id); this.rename(me); this.emit(); } return; }
+        if (me) { const n = clean(m.name); if (m.rename && n && !badName(n) && n !== me.name) { me.name = this.unique(n, me.id); this.rename(me); this.emit(); } return; }
         if (typeof from !== 'string' || from.length > 24) return;
         return this.join(from, m.name, false);
       }
@@ -116,7 +128,7 @@ class Game {
         if (m.do === 'plead') { x.in = true; x.ask = true; this.key.in[m.e] = { plea: text }; this.event('lock'); }
         else {
           const hit = judge(this.prompt(), text);
-          if (hit) { x.in = true; this.key.in[m.e] = hit; this.event('wow'); }
+          if (hit) { x.in = true; this.key.in[m.e] = hit; this.event(hit.p >= 90 ? 'rare' : 'wow'); }
           else { x.miss++; x.last = text; this.event('boo'); }
         }
         this.emit(); if (this.waiting().length === 0) this.end = Math.min(this.end, Date.now() - GRACE + 700); return;
@@ -145,7 +157,7 @@ class Game {
   unique(n, id) { let k = n, i = 2; while (this.S.players.some(p => p.id !== id && p.name.toLowerCase() === k.toLowerCase())) k = n.slice(0, 13) + ' ' + i++; return k; }
   rename(p) { if (this.S.set.mode === 'solo') { const e = this.S.ents.find(e => e.ids.includes(p.id)); if (e) e.name = p.name; } }
   join(id, name, guest) {
-    const S = this.S, n = clean(name); if (!n || S.players.length >= MAX) return;
+    const S = this.S, n = clean(name); if (!n || badName(n) || S.players.length >= MAX) return;
     const p = { id, name: this.unique(n, id), team: 0, guest, on: true };
     this.last[id] = Date.now(); S.players.push(p);
     if (!S.host && !guest) S.host = id;
@@ -253,7 +265,7 @@ class Game {
   }
   advance() {
     const S = this.S; S.round++; S.roast = null;
-    if (!S.tie && S.round < S.set.rounds) { if (S.round % 5) return this.turn(); S.phase = 'board'; S.q = S.res = null; S.no++; this.wait(4500); return this.emit(); }
+    if (!S.tie && S.round < S.set.rounds) { if (S.round % 5) return this.turn(); S.phase = 'board'; S.q = S.res = null; S.no++; this.wait(7500); this.event('board'); return this.emit(); }
     const act = S.ents.map((e, i) => i).filter(i => !S.ents[i].out), top = Math.max(...act.map(i => S.ents[i].score)), list = act.filter(i => S.ents[i].score === top), lap = S.tie ? S.tie.lap + 1 : 1;
     if (list.length > 1 && lap <= 3) { S.tie = { list, lap }; return this.turn(); }
     this.finish();

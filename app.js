@@ -32,6 +32,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus();
   if (f.id === 'codeform') location.search = '?room=' + encodeURIComponent(v.toUpperCase().replace(/[^A-Z]/g, ''));
   if (f.id === 'ansform') return answer(v);
+  const bad = /^(guest|name)form$/.test(f.id) && badName(v); if (bad) { let e = f.querySelector('.bad'); if (!e) { e = document.createElement('p'); e.className = 'bad'; e.setAttribute('role', 'alert'); f.append(e); } e.textContent = bad; i.focus(); i.select(); return; }
   if (f.id === 'guestform') { act({ do: 'guest', name: v }); i.value = ''; }
   if (f.id === 'nameform') { name = v; joined = true; store.set('mt-name', name); store.set('mt-in', room); hello(); lastHTML = ''; phone(); }
 });
@@ -91,18 +92,25 @@ function ticks() { // timers and countdown
     const on = sec > 0 && sec < 86400; el.hidden = sec >= 86400;
     if (!on) el.textContent = 'Happy New Year 2027'; else if (el.querySelector('.flip')) setFlip(el, pad(Math.floor(sec / 3600)) + pad(Math.floor(sec / 60) % 60) + pad(sec % 60));
   }
-  if (role === 'tv') midnight(d);
+  if (role === 'tv') midnight(preview ? preview - Date.now() : d);
 }
 setInterval(ticks, 100);
 
 /* ---------- TV ---------- */
+// The last ten seconds, then the kitten takes over the whole screen and dances through four loops
+let preview = 0; const rehearse = () => { celebrated = false; preview = Date.now() + 10400; }; // "See midnight" in the settings
+const PARTY = () => `<div class="ny27"><h1><span>Happy</span><span>New</span><span>Year</span><strong>2027</strong></h1><img class="stand mv-lean" src="memes/clockcat.png" alt="">${Array.from({ length: 26 }, (_, i) => `<i class="spark" style="left:${i % 2 ? (i * 37 + 5) % 26 : (i * 37 + 5) % 96}%;top:${i % 2 ? (i * 53 + 9) % 92 : i % 4 ? i % 3 : 84 + i % 9}%;animation-delay:-${(i * .37 % 2.2).toFixed(2)}s;font-size:${1.4 + i % 4 * .7}em"></i>`).join('')}<div class="row27">${['laughcry', 'watchcat', 'chad', 'cackle', 'guinea', 'smirk'].map((m, i) => `<img src="memes/${m}.png" alt="" class="mv-hop" style="animation-delay:-${i * .17}s">`).join('')}</div></div>`;
 function midnight(d) {
+  const cat = $('#cat');
   if (d <= 10000 && d > 0) {
-    if (over.hidden) { if (!/lobby|final|dare/.test(S.phase)) game.pause(true); over.hidden = false; }
+    if (over.hidden) { if (!/lobby|final|dare/.test(S.phase)) game.pause(true); over.hidden = false; over.className = ''; clips.cat.stop(); for (const k in clips.P) if (clips.P[k].live) clips.P[k].stop(); memes.place(); }
+    if (d < 6000 && cat && !cat.classList.contains('full') && clips.cat.play('dance', 9, true)) cat.classList.add('full'); // warms up silently behind the countdown
     const n = Math.ceil(d / 1000); if (over.dataset.n !== String(n)) { over.dataset.n = n; if (!over.querySelector('.flip')) over.innerHTML = flipClock('', [2]); over.firstChild.classList.toggle('hot', n <= 5); setFlip(over, String(n).padStart(2, '0')); fx.play.tick(); }
   } else if (d <= 0 && d > -20000 && !celebrated) {
-    celebrated = true; over.hidden = false; over.innerHTML = '<div class="hny">Happy<br>New Year<br>2027</div>'; fx.show(24); fx.play.win();
-    setTimeout(() => { over.hidden = true; }, 25000);
+    celebrated = true; over.hidden = false; over.className = 'party'; over.innerHTML = PARTY(); over.dataset.n = '';
+    const c = clips.cat; if (c.live) { c.loops = 4; c.p.seekTo(0, true); if (fx.on()) c.p.unMute(); c.p.setVolume(100); c.p.playVideo(); }
+    fx.show(41, true); fx.play.win();
+    setTimeout(() => { over.hidden = true; over.className = ''; over.innerHTML = ''; clips.cat.stop(); preview = 0; if (Date.now() < NEWYEAR) celebrated = false; drawTV(); }, 42000);
   }
 }
 const qr = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
@@ -119,16 +127,16 @@ const tvScreens = {
       <section class="who"><div class="head">${logo}${nyClock()}</div><h2>${S.players.length ? S.players.length + (S.players.length === 1 ? ' player' : ' players') + ' in' : 'Waiting for players'}</h2>${roster(false)}
       <p class="sum">${esc(summary())}</p><div class="row">${btn('Start game', { do: 'start' }, 'big', S.players.length ? 'data-go' : 'disabled')}${btn('Game settings', { local: 'panel' }, 'ghost')}${btn('Full screen', { local: 'full' }, 'ghost')}</div>
       <p id="snd" hidden>Click this screen once to turn on the sound</p>${S.host ? '' : '<p class="soft">The first phone to join is the host.</p>'}</section></div>
-      ${panel ? `<div class="panel"><div><h2>Game settings</h2>${settings()}<h2>Players</h2>${roster(true)}<form id="guestform"><input id="g" maxlength="16" placeholder="Add someone without a phone" aria-label="Name"><button>Add</button></form><div class="row">${btn('Done', { local: 'panel' }, 'big')}${teamMode() ? btn('Shuffle teams', { do: 'shuffle' }, 'ghost') : ''}${btn('Play opening', { local: 'opening' }, 'ghost')}${btn('New room', { local: 'newroom' }, 'ghost', 'data-sure="Clears everyone. Sure?"')}</div></div></div>` : ''}`;
+      ${panel ? `<div class="panel"><div><h2>Game settings</h2>${settings()}<h2>Players</h2>${roster(true)}<form id="guestform"><input id="g" maxlength="16" placeholder="Add someone without a phone" aria-label="Name"><button>Add</button></form><div class="row">${btn('Done', { local: 'panel' }, 'big')}${teamMode() ? btn('Shuffle teams', { do: 'shuffle' }, 'ghost') : ''}${btn(clips.lift.off ? 'Lift music: off' : 'Lift music: on', { local: 'lift' }, 'ghost')}${btn('Play opening', { local: 'opening' }, 'ghost')}${btn('See midnight', { local: 'midnight' }, 'ghost')}${btn('New room', { local: 'newroom' }, 'ghost', 'data-sure="Clears everyone. Sure?"')}</div></div></div>` : ''}`;
   },
   intro() {
     return bar() + `<div class="call">${burst}<p>${TOUR()}</p><div class="card nt tape c${S.no % 6}" ${fit(S.q.t)}>${topicObj(S.q.t)}<h1>${esc(S.q.t)}</h1><p>${S.tie ? esc(S.tie.list.map(i => S.ents[i].name).join(' against ')) : 'Grab your phone'}</p></div></div>`;
   },
   q() {
     const list = S.ents.map((e, i) => i).filter(i => !S.ents[i].out && (!S.tie || S.tie.list.includes(i))), n = list.length;
-    return `${fuse}<div class="quiz"><div class="top"><div><p>${TOUR()} · ${LEVEL[S.q.d]}, ${S.q.s} seconds</p></div>${tools()}${clock()}</div>
+    return `${fuse}<div class="quiz"><div class="top"><i class="mini-topic">${topicObj(S.q.t)}</i><div><p>${TOUR()} · ${LEVEL[S.q.d]}, ${S.q.s} seconds</p></div>${tools()}${clock()}</div>
       <div class="ask"><h1 style="--l:${S.q.q.length}">${esc(S.q.q)}</h1><figure>${topicObj(S.q.t)}</figure></div>
-      <div class="tiles ${n > 12 ? 'xs' : n > 6 ? 'sm' : ''}">${list.map(i => { const x = S.sub[i] || { miss: 0 }; return `<div class="nt c${i % 6} ${x.in ? 'in' : ''}"><b ${fit(S.ents[i].name)}>${esc(S.ents[i].name)}</b><span>${x.in ? (x.ask ? 'Wants a vote' : 'Woww!') : x.miss ? `Bruh! ${esc(x.last)}` : 'Typing…'}</span></div>`; }).join('')}</div></div>`;
+      <div class="tiles ${n > 12 ? 'xs' : n > 6 ? 'sm' : ''}">${list.map(i => { const x = S.sub[i] || { miss: 0 }; return `<div data-i="${i}" class="nt c${i % 6} ${x.in ? 'in' : ''}"><b ${fit(S.ents[i].name)}>${esc(S.ents[i].name)}</b><span>${x.in ? (x.ask ? 'Wants a vote' : 'Woww!') : x.miss ? `Bruh! ${esc(x.last)}` : 'Typing…'}</span></div>`; }).join('')}</div></div>`;
   },
   vote() {
     const v = S.vote;
@@ -156,14 +164,16 @@ function fitAsk() {
   for (let k = 6; k >= 1.6; k -= .2) { h.style.fontSize = k + 'em'; if (h.offsetHeight <= a.clientHeight && h.scrollWidth <= h.clientWidth + 1) return; }
 }
 addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.then(fitAsk);
-const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); };
+const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); memes.soon(); };
 async function startTV() {
-  role = 'tv'; document.body.className = 'tv'; clips.load();
-  let bank; try { bank = await (await fetch('prompts.json?v=10')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  role = 'tv'; document.body.className = 'tv'; clips.load(); memes.load();
+  let bank; try { bank = await (await fetch('prompts.json?v=11')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
-    if (ev === 'ask') { jingles.play(game.S.q.t); nextTick = Date.now() + 2100; } // the ticking waits for the jingle
+    if (ev === 'ask') { jingles.play(game.S.q.t); nextTick = clips.lift.from = Date.now() + 2100; } // the ticking waits for the jingle
+    if (ev === 'rare' && !(fx.on() && clips.cat.play('spin'))) fx.play.wow(); // the spinning cat is for genius answers
+    if (ev === 'board' || ev === 'win') { if (fx.on()) clips.cat.play('dance', ev === 'win' ? 2 : 1); }
     if (fx.play[ev]) fx.play[ev]();
     if (ev === 'genius') { fx.burst(.2, .3); fx.burst(.8, .25); } if (ev === 'win') fx.show(9); if (ev === 'turn' || ev === 'loser') fx.clear();
   });
@@ -180,7 +190,7 @@ let room, name = store.get('mt-name') || '', joined = false, net, heard = 0, was
 const hello = () => { if (joined && net) net.send({ do: 'hello', name, from: me }); };
 function startPhone() {
   role = 'phone'; document.body.className = 'phone';
-  me = store.get('mt-id') || uid(); store.set('mt-id', me); joined = store.get('mt-in') === room && !!name;
+  me = store.get('mt-id') || uid(); store.set('mt-id', me); joined = store.get('mt-in') === room && !!name && !badName(name);
   act = m => net.send({ ...m, from: me });
   net = openRoom(room, 'phone', m => {
     if (m.code !== room || !Array.isArray(m.players)) return;
@@ -200,7 +210,7 @@ function phone() {
   if (!S) return paint(`<div class="home">${burst}<h1>Room ${esc(room)}</h1><p>Looking for the TV screen…</p><p class="soft">If this takes more than a few seconds, check the code matches the one on the TV.</p><a class="btn ghost" href="${here}">Change code</a></div>`);
   const mine = S.players.some(p => p.id === me), host = S.host === me, P = S.phase;
   document.body.dataset.phase = P;
-  if (!mine && !joined && !watching) { paint(net_ + `<div class="home">${burst}${logo}<p>Room ${esc(room)}</p><form id="nameform"><input id="n" maxlength="16" autocomplete="given-name" placeholder="Your name" aria-label="Your name" value="${esc(name)}"><button class="big">Join game</button></form>${btn('Just watch', { local: 'watch' }, 'ghost')}</div>`); return; }
+  if (!mine && !joined && !watching) { paint(net_ + `<div class="home">${burst}${logo}<p>Room ${esc(room)}</p><form id="nameform"><input id="n" maxlength="16" autocomplete="given-name" placeholder="Your real first name" aria-label="Your real first name" value="${esc(name)}"><button class="big">Join game</button></form>${btn('Just watch', { local: 'watch' }, 'ghost')}</div>`); return; }
   let h = '';
   if (P === 'lobby') h = lobbyPhone(host, mine);
   else {
@@ -263,6 +273,8 @@ function lobbyPhone(host, mine) {
 }
 
 const local = {
+  lift() { clips.lift.off = !clips.lift.off; drawTV(); },
+  midnight() { panel = false; drawTV(); rehearse(); },
   panel() { panel = !panel; drawTV(); },
   full() { const d = document, r = d.documentElement; if (d.fullscreenElement) d.exitFullscreen(); else if (r.requestFullscreen) r.requestFullscreen().catch(() => {}); },
   opening() { panel = false; drawTV(); playIntro(); },
@@ -274,7 +286,7 @@ const local = {
     catch (e) { if (e.name !== 'AbortError') prompt('Copy this link', url); }
   }
 };
-if (args.has('tv')) startTV();
+if (args.has('tv')) { startTV(); if (args.has('midnight')) setTimeout(rehearse, 6000); }
 else if (args.get('room')) { room = args.get('room').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6); startPhone(); }
 else {
   document.body.className = 'phone'; playIntro(true);
