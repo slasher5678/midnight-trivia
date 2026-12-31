@@ -15,7 +15,7 @@ function badName(raw) {
   const n = String(raw == null ? '' : raw).normalize('NFC').trim(), low = n.toLowerCase(), flat = low.replace(/[\s.'’-]/g, '');
   if (!/^[\p{L}\p{M}\s.'’-]+$/u.test(n)) return 'Letters only, please. No numbers, emojis or symbols.';
   if ([...flat].length < 2) return 'Type your full first name.';
-  const joke = FAKE.test(flat) || low.split(/\s+/).some(w => /^(fuck\w*|shit\w*|bitch\w*|chutiya|madarchod|behenchod|bhenchod|bhosdi\w*|gandu|lund|lauda|randi)$/.test(w));
+  const joke = FAKE.test(flat) || /\s(ka|ki|ke|da|di|of|the)\s/.test(low) || /(^|\s)(baap|abba|jija|damaad|sasur|biwi|pati|the|your|tera|teri|mera|meri)(\s|$)/.test(low) || low.split(/\s+/).some(w => /^(fuck\w*|shit\w*|bitch\w*|chutiya|madarchod|behenchod|bhenchod|bhosdi\w*|gandu|lund|lauda|randi)$/.test(w));
   const latin = /^[a-z\u00c0-\u024f]+$/.test(flat), plain = flat.normalize('NFD').replace(/[^a-z]/g, '');
   const mash = /(.)\1\1/u.test(flat) || (latin && ((plain.length > 3 && !/[aeiouy]/.test(plain)) || /[^aeiouy]{6}/.test(plain) || /^(..+?)\1\1/.test(plain) || KEYS.some(k => { for (let i = 0; i + 4 <= k.length; i++) { const s = k.slice(i, i + 4); if (plain.includes(s) || plain.includes([...s].reverse().join(''))) return true; } })));
   return joke || mash ? 'Use your real first name, so everyone knows who is playing.' : '';
