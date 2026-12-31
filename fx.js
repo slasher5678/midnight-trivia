@@ -33,7 +33,26 @@ const fx = (() => {
   }
   const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} };
   addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+  // Crowd voices: buzzing notes pushed through mouth shapes. shape = [time, first formant, second formant, pitch]
+  function crowd(c, dest, at, n, len, shape, vol) {
+    const out = c.createGain(), end = at + len; out.connect(dest);
+    out.gain.setValueAtTime(.0001, at); out.gain.exponentialRampToValueAtTime(vol, at + .07); out.gain.setValueAtTime(vol, at + len * .6); out.gain.exponentialRampToValueAtTime(.0001, end);
+    const f = [1, 2].map(k => { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = k === 1 ? 4 : 7; shape.forEach((p, i) => b.frequency[i ? 'linearRampToValueAtTime' : 'setValueAtTime'](p[k], at + p[0] * len)); b.connect(out); return b; });
+    for (let i = 0; i < n; i++) {
+      const o = c.createOscillator(), g = c.createGain(), by = 1 + (i - (n - 1) / 2) * .045 + Math.random() * .03, late = Math.random() * .05;
+      o.type = 'sawtooth'; shape.forEach((p, j) => o.frequency[j ? 'linearRampToValueAtTime' : 'setValueAtTime'](p[3] * by * (i % 3 === 2 ? 1.5 : 1), at + late + p[0] * len));
+      g.gain.value = 1 / Math.sqrt(n); o.connect(g); f.forEach(b => g.connect(b)); o.start(at + late); o.stop(end + .05);
+    }
+  }
+  const WOW = [[0, 300, 620, 170], [.3, 760, 1180, 330], [.55, 700, 1050, 300], [1, 320, 640, 150]], BOO = [[0, 250, 700, 150], [.15, 330, 800, 142], [1, 300, 720, 112]];
+  let lastBoo = 0, lastWow = 0;
+  const voice = (n, len, sh, v) => { if (ac && ac.state === 'running') crowd(ac, ac.destination, ac.currentTime, n, len, sh, v); };
   const play = {
+    wow: () => { const t = Date.now(); if (t - lastWow < 250) return; lastWow = t; voice(5, .95, WOW, .75); },
+    boo: () => { const t = Date.now(); if (t - lastBoo < 650) return; lastBoo = t; voice(8, .75, BOO, .75); },
+    genius: () => { voice(12, 1.7, WOW, 1); [523, 659, 784, 1047].forEach((f, i) => tone(f, .2 + i * .09, .35)); },
+    reveal: () => [523, 659, 784].forEach((f, i) => tone(f, i * .08, .3)),
+    panic: hot => { tone(hot ? 1250 : 820, 0, .05, 'square', hot ? .09 : .05); if (hot) tone(70, 0, .12, 'sine', .3); },
     tick: () => tone(900, 0, .06, 'square', .05),
     note: i => { tone([262, 330, 392, 523, 440, 392, 330][i % 7], 0, .12); tone(120, 0, .07, 'sine', .2); },
     stamp: i => { tone(i ? 523 : 392, 0, .5); tone(i ? 784 : 587, 0, .5); tone(80, 0, .2, 'sine', .3); },
@@ -43,5 +62,5 @@ const fx = (() => {
     wrong: () => { tone(220, 0, .3, 'sawtooth', .09); tone(165, .2, .5, 'sawtooth', .09); },
     win: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => tone(f, i * .15, .5)),
   };
-  return { burst, show, clear, play };
+  return { burst, show, clear, play, on: () => !!ac && ac.state === 'running', crowd, WOW, BOO };
 })();

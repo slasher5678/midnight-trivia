@@ -1,9 +1,6 @@
 // Opening animation: sticky notes with questions land on a beat, then part to reveal the name.
 // Every move is quantized: nothing changes between beats, poses snap when a beat hits.
-const NOTES = ['Who painted the Mona Lisa?', 'How many hearts does an octopus have?', 'Which planet has the most moons?', "What's the capital of Australia?", 'Who sang Thriller?', 'What year did the Titanic sink?', 'Which film has the line "I\'ll be back"?',
-  'How many strings on a violin?', 'What does DNA stand for?', 'Who wrote Hamlet?', 'Which country invented pizza?', 'How long is a marathon?', "What's the smallest bone in the body?", 'Who played Jack in Titanic?',
-  'Which ocean is the largest?', 'How many players in a cricket team?', 'What metal is liquid at room temperature?', 'Who was first on the Moon?', 'Which fruit has seeds on the outside?', "What's the tallest mountain?", 'Who directed Jaws?',
-  'How many keys on a piano?', 'Which bird can fly backwards?', 'What is sushi wrapped in?', 'Who built the Taj Mahal?', 'Which city has the Colosseum?', "What's the fastest land animal?", 'How many rings on the Olympic flag?'];
+const NOTES = ["Name a pizza topping", "Name a superhero", "Name a Bollywood song", "Name a country ending in stan", "Name an excuse for being late", "Name a cocktail", "Name a movie villain", "Name a cricketer", "Name a spice", "Name something Indian mums say", "Name a horror movie", "Name a type of pasta", "Name a flower", "Name a fear people have", "Name a video game", "Name a capital city", "Name a word that rhymes with cat", "Name a reason to dance", "Name a TV show", "Name a dog breed", "Name a fairy tale", "Name an island", "Name a singer", "Name something you always lose", "Name a type of cheese", "Name a board game", "Name a fruit", "Name a cartoon character"];
 const PAPER = [['#cdea79', '#9cc23c'], ['#f5c3dc', '#e07fb1'], ['#fbd05a', '#dc9f1f'], ['#9fd3f7', '#4f9fdb'], ['#ff935a', '#d95f22'], ['#c3adf7', '#8c6ae0']].map(p => [...p, '#1d1713']);
 let introRunning = null;
 
