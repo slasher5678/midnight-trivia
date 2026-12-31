@@ -219,3 +219,4 @@ body[data-phase=dare] #clip-loser{right:auto;left:0;top:auto;bottom:0}
 .bad{color:#b3261e;font-weight:800;flex-basis:100%;margin:0}
 @media(prefers-reduced-motion:reduce){.meme img,.kit,.spark,.row27 img,.ny27 h1 *{animation:none!important}}
 .tv header{gap:.75em}.tv header .mini{padding-left:.7em;padding-right:.7em;flex:none}#ny{flex:none}.tv .join{flex:none}.phone footer .row>*{flex:1 1 40%}
+.tv .corner{position:absolute;right:2.4em;top:3.2em;z-index:6}.tv .p-reveal .top{gap:.7em}
