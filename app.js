@@ -119,9 +119,9 @@ function midnight(d) {
 }
 const qr = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
 const nyClock = () => `<div id="ny"><span>Midnight in</span>${flipClock('', [2, 2, 2])}</div>`;
-const tools = () => `<div class="tools">${btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'mini')}${btn('End game', { do: 'end' }, 'mini', 'data-sure="Sure? Press again"')}</div>`;
+const tools = () => `<div class="tools">${btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'mini')}${btn('Restart', { do: 'again' }, 'mini', 'data-sure="Sure? Press again"')}${btn('End game', { do: 'end' }, 'mini', 'data-sure="Sure? Press again"')}</div>`;
 const bar = () => `<header>${logo}${nyClock()}<span class="join">Join <b>${S.code}</b></span>
-  ${!/final|dare/.test(S.phase) ? btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'mini') + btn('End game', { do: 'end' }, 'mini', 'data-sure="Press again to end"') : ''}${btn('Full screen', { local: 'full' }, 'mini')}</header>`;
+  ${!/final|dare/.test(S.phase) ? btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'mini') + btn('Restart', { do: 'again' }, 'mini', 'data-sure="Sure? Press again"') + btn('End game', { do: 'end' }, 'mini', 'data-sure="Press again to end"') : btn('Full screen', { local: 'full' }, 'mini')}</header>`;
 const burst = '<div class="wall" aria-hidden="true">' + [0, 5, 9, 17, 2, 11, 20, 14].map((q, i) => `<div class="nt c${[0, 2, 1, 4, 5, 3, 2, 1][i]}">${esc(NOTES[q])}</div>`).join('') + '</div>';
 const tvScreens = {
   lobby() {
@@ -168,10 +168,10 @@ function fitAsk() {
   for (let k = 6; k >= 1.6; k -= .2) { h.style.fontSize = k + 'em'; if (h.offsetHeight <= a.clientHeight && h.scrollWidth <= h.clientWidth + 1) return; }
 }
 addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.then(fitAsk);
-const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); memes.soon(); };
+const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}${btn('Restart', { do: 'again' }, 'ghost', 'data-sure="Sure? Press again"')}</div>` : '')); fitAsk(); memes.soon(); };
 async function startTV() {
   role = 'tv'; document.body.className = 'tv'; clips.load(); memes.load(); music.load();
-  let bank; try { bank = await (await fetch('prompts.json?v=17')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  let bank; try { bank = await (await fetch('prompts.json?v=18')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
@@ -264,7 +264,7 @@ function gamePhone(host, mine) {
     h += `<div class="score">${P === 'dare' ? `<div class="mine nt tape c4" ${fit(dared())}><p>Last place does a dare</p><h1>${esc(dared())}</h1></div><h2>${esc(S.dare.text)}</h2>` : `${P === 'final' ? TROPHY : ''}<h1>${P === 'final' ? winners() : 'After round ' + S.round}</h1>`}<ol class="table">${S.ents.filter(e => !e.out).slice().sort((a, b) => b.score - a.score).map(x => `<li class="nt c${S.ents.indexOf(x) % 6}"><b>${esc(x.name)}</b><span>${x === my ? 'You' : ''}</span><strong>${x.score}</strong></li>`).join('')}</ol></div>`;
   }
   const over_ = /final|dare/.test(P), many = S.ents.filter(e => !e.out).length > 1;
-  return h + `<footer>${S.paused ? '<p>Paused</p>' : ''}${host && P === 'final' && many ? btn('Show the dare', { do: 'next', no: S.no }, 'big') : ''}${host && P === 'dare' ? btn('Different dare', { do: 'dare' }, 'ghost') : ''}${host && over_ ? btn('Play again', { do: 'again' }, P === 'final' && many ? 'ghost' : 'big') : ''}${host && !over_ ? `<div class="row">${btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'ghost')}${P === 'q' ? btn('Skip prompt', { do: 'skip' }, 'ghost', 'data-sure="Sure?"') : ''}${/reveal|roast|board/.test(P) ? btn('Next', { do: 'next', no: S.no }, 'ghost') : ''}${btn('End game', { do: 'end' }, 'ghost', 'data-sure="Sure?"')}</div>` : ''}${mine && !host && !(H && H.on) ? btn('Host is away. Take over', { do: 'claim' }, 'ghost') : ''}</footer>`;
+  return h + `<footer>${S.paused ? '<p>Paused</p>' : ''}${host && P === 'final' && many ? btn('Show the dare', { do: 'next', no: S.no }, 'big') : ''}${host && P === 'dare' ? btn('Different dare', { do: 'dare' }, 'ghost') : ''}${host && over_ ? btn('Play again', { do: 'again' }, P === 'final' && many ? 'ghost' : 'big') : ''}${host && !over_ ? `<div class="row">${btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'ghost')}${P === 'q' ? btn('Skip prompt', { do: 'skip' }, 'ghost', 'data-sure="Sure?"') : ''}${/reveal|roast|board/.test(P) ? btn('Next', { do: 'next', no: S.no }, 'ghost') : ''}${btn('Restart', { do: 'again' }, 'ghost', 'data-sure="Sure?"')}${btn('End game', { do: 'end' }, 'ghost', 'data-sure="Sure?"')}</div>` : ''}${mine && !host && !(H && H.on) ? btn('Host is away. Take over', { do: 'claim' }, 'ghost') : ''}</footer>`;
 }
 let watching = false;
 function lobbyPhone(host, mine) {
