@@ -4,10 +4,12 @@ const clips = (() => {
   const IDS = { wow: 'Xp2ROiFUZ6w', boo: 'kpwNjdEPz7E', loser: 'Tat5x-f-sKI' }, P = {};
   const LIFT = 'xNjyG8S4_kI', CATS = { spin: 'ZHgyQGoeaB0', dance: '1jvqMJ379rc' };
   /* Lift music while people think. It sits in the picture slot on the question screen and stops whenever a clip plays. */
+  // YouTube adds automatic captions to videos that start muted; take them off again
+  const mum = p => { try { p.unloadModule('captions'); p.setOption('captions', 'track', {}); } catch (e) {} }, hush = p => [0, 400, 1200, 2500].forEach(t => setTimeout(mum, t, p));
   const lift = { ok: false, on: false, off: false };
   function makeLift() {
     lift.p = new YT.Player('yt-lift', { width: '100%', height: '100%', videoId: LIFT, host: 'https://www.youtube-nocookie.com', playerVars: { controls: 0, playsinline: 1, rel: 0, disablekb: 1, start: 30 + Math.random() * 9000 | 0 },
-      events: { onReady: () => { document.querySelector('#lift iframe').tabIndex = -1; lift.p.setVolume(38); lift.ok = true; }, onError: () => { lift.ok = false; }, onStateChange: e => { lift.state = e.data; if (e.data === 1 && !lift.on) lift.p.pauseVideo(); } } });
+      events: { onReady: () => { document.querySelector('#lift iframe').tabIndex = -1; lift.p.setVolume(38); lift.ok = true; }, onError: () => { lift.ok = false; }, onStateChange: e => { lift.state = e.data; if (e.data === 1) hush(lift.p); if (e.data === 1 && !lift.on) lift.p.pauseVideo(); } } });
   }
   function music() {
     const busy = cat.live || Object.values(P).some(c => c.live), want = lift.ok && !lift.off && fx.on() && over.hidden && S && S.phase === 'q' && !S.paused && !busy && Date.now() > lift.from;
@@ -21,7 +23,7 @@ const clips = (() => {
     cat.p = new YT.Player('yt-cat', { width: '100%', height: '100%', videoId: CATS.dance, host: 'https://www.youtube-nocookie.com', playerVars: { controls: 0, playsinline: 1, rel: 0, disablekb: 1 },
       events: { onReady: () => { document.querySelector('#cat iframe').tabIndex = -1; cat.ok = true; }, onError: () => cat.stop(),
         onStateChange: e => {
-          if (e.data === 1) { if (!cat.live) return cat.p.pauseVideo(); cat.begun = true; document.getElementById('cat').classList.add('on'); memes.soon(); }
+          if (e.data === 1) { if (!cat.live) return cat.p.pauseVideo(); cat.begun = true; hush(cat.p); document.getElementById('cat').classList.add('on'); memes.soon(); }
           if (e.data === 0) { if (cat.loops > 1) { cat.loops--; cat.p.seekTo(0, true); cat.p.playVideo(); } else cat.stop(); }
         } } });
   }
