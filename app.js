@@ -131,14 +131,14 @@ const tvScreens = {
       <section class="who"><div class="head">${logo}${nyClock()}</div><h2>${S.players.length ? S.players.length + (S.players.length === 1 ? ' player' : ' players') + ' in' : 'Waiting for players'}</h2>${roster(false)}
       <p class="sum">${esc(summary())}</p><div class="row">${btn('Start game', { do: 'start' }, 'big', S.players.length ? 'data-go' : 'disabled')}${btn('Game settings', { local: 'panel' }, 'ghost')}${btn('Full screen', { local: 'full' }, 'ghost')}</div>
       <p id="snd" hidden>Click this screen once to turn on the sound</p>${S.host ? '' : '<p class="soft">The first phone to join is the host.</p>'}</section></div>
-      ${panel ? `<div class="panel"><div><h2>Game settings</h2>${settings()}<h2>Players</h2>${roster(true)}<form id="guestform"><input id="g" maxlength="16" placeholder="Add someone without a phone" aria-label="Name"><button>Add</button></form><div class="row">${btn('Done', { local: 'panel' }, 'big')}${teamMode() ? btn('Shuffle teams', { do: 'shuffle' }, 'ghost') : ''}${btn(clips.lift.off ? 'Lift music: off' : 'Lift music: on', { local: 'lift' }, 'ghost')}${btn('Play opening', { local: 'opening' }, 'ghost')}${btn('See midnight', { local: 'midnight' }, 'ghost')}${btn('New room', { local: 'newroom' }, 'ghost', 'data-sure="Clears everyone. Sure?"')}</div></div></div>` : ''}`;
+      ${panel ? `<div class="panel"><div><h2>Game settings</h2>${settings()}<h2>Players</h2>${roster(true)}<form id="guestform"><input id="g" maxlength="16" placeholder="Add someone without a phone" aria-label="Name"><button>Add</button></form><div class="row">${btn('Done', { local: 'panel' }, 'big')}${teamMode() ? btn('Shuffle teams', { do: 'shuffle' }, 'ghost') : ''}${btn(music.off ? 'Lift music: off' : 'Lift music: on', { local: 'lift' }, 'ghost')}${btn('Play opening', { local: 'opening' }, 'ghost')}${btn('See midnight', { local: 'midnight' }, 'ghost')}${btn('New room', { local: 'newroom' }, 'ghost', 'data-sure="Clears everyone. Sure?"')}</div></div></div>` : ''}`;
   },
   intro() {
     return bar() + `<div class="call">${burst}<p>${TOUR()}</p><div class="card nt tape c${S.no % 6}" ${fit(S.q.t)}>${topicObj(S.q.t)}<h1>${esc(S.q.t)}</h1><p>${S.tie ? esc(S.tie.list.map(i => S.ents[i].name).join(' against ')) : 'Grab your phone'}</p></div></div>`;
   },
   q() {
     const list = S.ents.map((e, i) => i).filter(i => !S.ents[i].out && (!S.tie || S.tie.list.includes(i))), n = list.length;
-    return `${fuse}<div class="quiz"><div class="top"><i class="mini-topic">${topicObj(S.q.t)}</i><div><p>${TOUR()} · ${LEVEL[S.q.d]}, ${S.q.s} seconds</p></div>${tools()}${clock()}</div>
+    return `${fuse}<div class="quiz"><div class="top"><div><p>${TOUR()} · ${LEVEL[S.q.d]}, ${S.q.s} seconds</p></div>${tools()}${clock()}</div>
       <div class="ask"><h1 style="--l:${S.q.q.length}">${esc(S.q.q)}</h1><figure>${topicObj(S.q.t)}</figure></div>
       <div class="tiles ${n > 12 ? 'xs' : n > 6 ? 'sm' : ''}">${list.map(i => { const x = S.sub[i] || { miss: 0 }; return `<div data-i="${i}" class="nt c${i % 6} ${x.in ? 'in' : ''}"><b ${fit(S.ents[i].name)}>${esc(S.ents[i].name)}</b><span>${x.in ? (x.ask ? 'Wants a vote' : 'Woww!') : x.miss ? `Bruh! ${esc(x.last)}` : 'Typing…'}</span></div>`; }).join('')}</div></div>`;
   },
@@ -170,12 +170,12 @@ function fitAsk() {
 addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.then(fitAsk);
 const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); memes.soon(); };
 async function startTV() {
-  role = 'tv'; document.body.className = 'tv'; clips.load(); memes.load();
-  let bank; try { bank = await (await fetch('prompts.json?v=14')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  role = 'tv'; document.body.className = 'tv'; clips.load(); memes.load(); music.load();
+  let bank; try { bank = await (await fetch('prompts.json?v=15')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
-    if (ev === 'ask') { jingles.play(game.S.q.t); nextTick = clips.lift.from = Date.now() + 2100; } // the ticking waits for the jingle
+    if (ev === 'ask') { jingles.play(game.S.q.t); nextTick = Date.now() + 2100; } // the ticking waits for the jingle
     if (ev === 'rare' && !(fx.on() && clips.cat.play('spin'))) fx.play.wow(); // the spinning cat is for genius answers
     if (ev === 'board' || ev === 'win') { if (fx.on()) clips.cat.play('dance', ev === 'win' ? 2 : 1); }
     if (fx.play[ev]) fx.play[ev]();
@@ -277,7 +277,7 @@ function lobbyPhone(host, mine) {
 }
 
 const local = {
-  lift() { clips.lift.off = !clips.lift.off; drawTV(); },
+  lift() { music.off = !music.off; drawTV(); },
   midnight() { panel = false; drawTV(); rehearse(); },
   panel() { panel = !panel; drawTV(); },
   full() { const d = document, r = d.documentElement; if (d.fullscreenElement) d.exitFullscreen(); else if (r.requestFullscreen) r.requestFullscreen().catch(() => {}); },
