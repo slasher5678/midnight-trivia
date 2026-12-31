@@ -4,7 +4,7 @@ const memes = (() => {
   const MOVE = { guinea: 'tap', clockcat: 'tap', watchcat: 'tap', doctor: 'nod', lion: 'puff', tired: 'droop', smirk: 'lean', laughpoint: 'laugh', laughcry: 'laugh', cackle: 'laugh', crying: 'sob', eh: 'nod', shush: 'lean', stare: 'creep', monocle: 'nod', chad: 'puff' };
   const layer = document.createElement('div'); layer.id = 'memes'; layer.setAttribute('aria-hidden', 'true');
   const on = new Map(); let t0 = 0, key = '', timer, cat = null;
-  const load = () => { document.body.append(layer); for (const k in MOVE) new Image().src = `memes/${k}.png`; setInterval(() => { if (S && S.phase === 'q') place(); }, 1000); addEventListener('resize', soon); };
+  const load = () => { document.body.append(layer); for (const k in MOVE) new Image().src = `memes/${k}.png`; setInterval(() => { if (S) place(); }, 1000); addEventListener('resize', soon); };
   const pick = (list, n) => list[((n % list.length) + list.length) % list.length];
   // What each screen's spare space is for
   function cast() {

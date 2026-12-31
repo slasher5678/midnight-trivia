@@ -1,7 +1,7 @@
 // Screens. ?tv = the big screen, ?room=CODE = a phone, nothing = choose.
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const args = new URLSearchParams(location.search), here = location.origin + location.pathname;
+const args = new URLSearchParams(location.search), here = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'https://slasher5678.github.io/midnight-trivia/' : location.origin + location.pathname; // phones can't open this computer's own address
 const LV = { e: 'Easy', m: 'Medium', h: 'Hard' }, DIFF = { ...LV, mix: 'Easy and medium' };
 const NEWYEAR = new Date(2027, 0, 1).getTime();
 let game, panel = false, celebrated = false;
@@ -171,7 +171,7 @@ addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.the
 const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); memes.soon(); };
 async function startTV() {
   role = 'tv'; document.body.className = 'tv'; clips.load(); memes.load(); music.load();
-  let bank; try { bank = await (await fetch('prompts.json?v=16')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  let bank; try { bank = await (await fetch('prompts.json?v=17')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
