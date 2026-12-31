@@ -1,8 +1,10 @@
 // The rules. Runs only on the TV screen; phones send requests and this decides.
 const TOPICS = ['General knowledge', 'Movies & TV', 'Music', 'Sport', 'Science & nature', 'History', 'Geography', 'Food & drink', 'Arts & books', 'Bollywood & India', 'New Year'];
 const TEAMS = ['Sparklers', 'Rockets', 'Confetti', 'Bubbly', 'Streamers', 'Party Poppers', 'Glitter', 'Midnighters', 'Balloons', 'Disco Balls', 'Toasts', 'Fireflies'];
-const TIERS = ['Obvious', 'Solid', 'Rare', 'Genius', 'Voted in'], PTS = [10, 30, 60, 100, 60], MAX = 24, GRACE = 900;
-const OK = { mode: ['solo', 'teams'], size: [2, 3, 4], diff: ['e', 'm', 'h', 'mix'], rounds: [5, 10, 15, 20], timer: [10, 15, 20] };
+const TIERS = ['Obvious', 'Solid', 'Rare', 'Genius', 'Voted in'], VOTED = 60, tierOf = p => p > 80 ? 3 : p > 50 ? 2 : p > 20 ? 1 : 0, MAX = 24, GRACE = 900;
+const OK = { mode: ['solo', 'teams'], size: [2, 3, 4], diff: ['e', 'm', 'h', 'mix'], rounds: [5, 10, 15, 20], timer: ['quick', 'normal', 'relaxed'] };
+// Seconds to answer: harder prompts get longer
+const SECS = { quick: { e: 15, m: 20, h: 30 }, normal: { e: 20, m: 30, h: 40 }, relaxed: { e: 30, m: 45, h: 60 } };
 const DARES = ['Speak in a movie villain voice until midnight', 'Do your best catwalk across the room', 'Sing the chorus of any song chosen by the winner', 'Dance for 20 seconds with no music', 'Give a dramatic award speech for coming last', 'Do an impression of someone in this room until they guess who', 'Refill everybody\'s drinks', 'Call a friend and sing them Happy New Year', 'Talk like a news reader for the next 10 minutes', 'Hold a plank while the room counts to 20', 'Let the winner pick your next selfie pose, then take it', 'Do the chicken dance, with full commitment', 'Compliment every person in the room, one by one', 'Act out a movie scene until someone names the movie', 'Balance a spoon on your nose for 5 seconds', 'Moonwalk from one end of the room to the other', 'Tell your most embarrassing story, or eat a slice of lemon', 'Be the winner\'s personal waiter for one round of snacks', 'Do ten squats while saying the alphabet', 'Let the room give you a new name until midnight', 'Say a tongue twister three times fast', 'Serenade the nearest snack', 'Do your best animal impression until someone guesses it', 'Wear something silly on your head until midnight', 'Give a weather forecast for this party', 'Rap about the person on your left for 15 seconds', 'Do a slow motion victory lap for the winner', 'Read your last sent text in a romantic voice', 'Show the room your best Bollywood hook step', 'Freeze like a statue until someone makes you laugh', 'Make a New Year\'s resolution the winner chooses', 'Do an air guitar solo on your knees', 'Speak only in questions for the next 5 minutes', 'Lead the room in a 10 second cheer for the winner'];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clean = s => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
@@ -10,6 +12,7 @@ const words = (s, n = 40) => String(s == null ? '' : s).replace(/[\u0000-\u001f<
 /* Judging a typed answer: exact, then close spelling, then a surname or the start of a title */
 const norm = s => s.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/['.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) (?=.)/, '');
 const tight = s => s.replace(/ /g, '').replace(/s$/, '');
+const one = s => s.replace(/(.)\1+/g, '$1');
 function near(a, b, max) { // edit distance, swapped neighbours count once
   if (Math.abs(a.length - b.length) > max) return 9;
   let p2, p = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -27,17 +30,21 @@ function near(a, b, max) { // edit distance, swapped neighbours count once
 function index(q) {
   if (q.ix) return q.ix;
   const all = [], map = new Map();
-  q.a.forEach((r, t) => r.forEach(x => { const f = x.split('='), hit = { a: f[0][0].toUpperCase() + f[0].slice(1), t }; f.forEach(y => { const n = norm(y), k = tight(n); if (k && !map.has(k)) { map.set(k, hit); all.push([n, k, hit]); } }); }));
+  // Row 0 of the list is worth 10 points, row 9 is worth 100
+  q.a.forEach((r, lv) => r.forEach(x => { const f = x.split('='), hit = { a: f[0][0].toUpperCase() + f[0].slice(1), p: lv * 10 + 10, t: tierOf(lv * 10 + 10) }; f.forEach(y => { const n = norm(y), k = tight(n); if (k && !map.has(k)) { map.set(k, hit); all.push([n, k, hit]); } }); }));
   Object.defineProperty(q, 'ix', { value: { all, map } }); return q.ix;
 }
 function judge(q, text) {
   const n = norm(text), k = tight(n), { all, map } = index(q); if (!k) return null;
   if (map.has(k)) return map.get(k);
+  // Aankhen or Ankhen, Yaaro or Yaro: doubled letters don't matter
+  if (k.length > 4) { const s = one(k), h = all.find(x => x[1].length > 4 && one(x[1]) === s); if (h) return h[2]; }
   if (q.m === 'p' && n.length > 2) { const h = all.find(x => x[0].endsWith(' ' + n)) || (n.length > 3 && all.find(x => x[0].startsWith(n + ' '))); if (h) return h[2]; }
-  if (q.m === 'x' && n.length > 4) { const h = all.find(x => x[0].startsWith(n + ' ')); if (h) return h[2]; }
+  if (q.m === 'x' && n.length > 4) { const h = all.find(x => x[0].startsWith(n + ' ') && (x[2].p < 60 || n.length > x[0].length * .6)); if (h) return h[2]; }
   if (q.m === 'h') { let best; for (const x of all) if (x[0].length > 3 && (' ' + n + ' ').includes(' ' + x[0] + ' ') && (!best || x[0].length > best[0].length)) best = x; if (best) return best[2]; }
-  const max = k.length > 8 ? 2 : k.length > 4 ? 1 : 0; let best, d = max + 1;
-  if (max) for (const x of all) { const e = near(k, x[1], max); if (e < d) { d = e; best = x[2]; } }
+  // Spelling slips go to the better known name, and a rare name needs to be spelled closer than a famous one
+  const max = k.length > 8 ? 2 : k.length > 4 ? 1 : 0; let best, d = 99;
+  if (max) for (const x of all) { const rare = x[2].p > 60, m = !rare ? max : k.length > 11 ? 2 : k.length > 6 ? 1 : 0; if (!m) continue; const e = near(k, x[1], m); if (e <= m && e + x[2].p / 70 < d) { d = e + x[2].p / 70; best = x[2]; } }
   if (!best && k.length > 5 && all.length < 450) { const c = all.find(x => x[1][0] === k[0] && near(k, x[1], 2) < 3); if (c) best = c[2]; }
   if (!best && q.m === 'p' && n.length > 5) best = (all.find(x => near(n, x[0].split(' ').pop(), 1) < 2) || [])[2];
   return best || null;
@@ -48,7 +55,7 @@ class Game {
   constructor(bank, onChange, onEvent) {
     this.bank = bank; this.change = onChange; this.event = onEvent; this.last = {};
     this.used = new Set(store.get('tt-used') || []);
-    const s = store.get('tt-game2');
+    const s = store.get('tt-game3');
     if (s && Date.now() - s.at < 12 * 36e5) {
       this.S = s.S; this.key = s.key; this.end = s.left > 0 ? Date.now() + Math.max(s.left, 3000) : 0;
     } else this.fresh();
@@ -60,12 +67,12 @@ class Game {
     this.key = null; this.end = 0;
     this.S = {
       code: Array.from(crypto.getRandomValues(new Uint8Array(4)), b => L[b % L.length]).join(''), seq: 0, phase: 'lobby', players: [], host: null, teams: 2,
-      set: { mode: 'solo', size: 2, diff: 'mix', rounds: 10, timer: 10, topics: [] },
+      set: { mode: 'solo', size: 2, diff: 'mix', rounds: 10, timer: 'normal', topics: [] },
       ents: [], round: 0, no: 0, total: 1, q: null, sub: [], res: null, vote: null, dare: null, paused: false, tie: null
     };
   }
   left() { return this.S.paused ? this.S.paused : this.end ? Math.max(0, this.end - Date.now()) : 0; }
-  save() { store.set('tt-game2', { at: Date.now(), S: this.S, key: this.key, left: this.left() }); }
+  save() { store.set('tt-game3', { at: Date.now(), S: this.S, key: this.key, left: this.left() }); }
   emit() { this.S.seq = Math.max(this.S.seq + 1, Date.now()); this.save(); this.change(); }
   // What everyone sees. Answers are only included once revealed.
   view() { return { ...this.S, left: this.left() }; }
@@ -201,7 +208,7 @@ class Game {
   }
   ask(swap) {
     const S = this.S; if (swap) this.pickPrompt();
-    S.q.q = this.prompt().q; S.sub = S.ents.map(() => ({ miss: 0 })); S.phase = 'q'; this.wait(S.set.timer * 1000); this.event('ask'); this.emit();
+    S.q.q = this.prompt().q; S.sub = S.ents.map(() => ({ miss: 0 })); S.phase = 'q'; S.q.s = SECS[S.set.timer][S.q.d] || 30; this.wait(S.q.s * 1000); this.event('ask'); this.emit();
   }
   close() { // time is up: the room votes on anything that was not on the list, then the scores
     const S = this.S, by = {};
@@ -214,7 +221,7 @@ class Game {
   }
   tally() {
     const v = this.S.vote, ok = v.yes > 0 && v.yes >= v.no;
-    v.es.forEach(i => { if (ok) this.key.in[i] = { a: v.text, t: 4 }; else this.key.in[i] = { no: v.text }; });
+    v.es.forEach(i => { if (ok) this.key.in[i] = { a: v.text, t: 4, p: VOTED }; else this.key.in[i] = { no: v.text }; });
     this.event(ok ? 'wow' : 'boo'); this.poll();
   }
   score() {
@@ -222,10 +229,10 @@ class Game {
     const list = this.playing(); list.forEach(i => { const g = got[i]; if (g && g.a) { const k = norm(g.a); same[k] = (same[k] || 0) + 1; } });
     S.res = list.map(i => {
       const g = got[i] || {}; if (!g.a) return { i, a: g.no || (S.sub[i] || {}).last || '', pts: 0 };
-      const dup = same[norm(g.a)] > 1, pts = PTS[g.t] / (dup ? 2 : 1); S.ents[i].score += pts; return { i, a: g.a, t: g.t, pts, dup };
+      const dup = same[norm(g.a)] > 1, pts = g.p / (dup ? 2 : 1); S.ents[i].score += pts; return { i, a: g.a, t: g.t, pts, dup };
     }).sort((a, b) => b.pts - a.pts);
     // Good ones nobody said
-    const pool = q.m === 'h' ? [...q.a[2], ...q.a[3]] : q.a[2];
+    const pool = (q.m === 'h' ? [5, 7] : [4, 5, 6]).flatMap(l => (q.a[l] || []).slice(0, 12));
     S.q.miss = shuffle(pool.map(x => x.split('=')[0]).filter(x => !same[norm(x)])).slice(0, 3);
     this.cold = this.cold || {}; S.res.forEach(r => this.cold[r.i] = r.pts ? 0 : (this.cold[r.i] || 0) + 1);
     S.vote = null; S.phase = 'reveal'; S.no++; this.wait(Math.min(6500, 3400 + list.length * 250));

@@ -41,6 +41,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- shared pieces ---------- */
 const pname = id => (S.players.find(p => p.id === id) || {}).name || '';
 const members = e => e.ids.map(pname).filter(Boolean).join(', ');
+const PACE = { quick: 'Quick', normal: 'Normal', relaxed: 'Relaxed' }, LEVEL = { e: 'Easy', m: 'Medium', h: 'Hard' };
 const teamMode = () => S.set.mode === 'teams';
 const seg = (k, label, opts) => `<div class="set"><span>${label}</span><div class="seg">${opts.map(([v, t]) => btn(t, { do: 'set', k, v }, S.set[k] === v ? 'on' : '', `aria-pressed="${S.set[k] === v}"`)).join('')}</div></div>`;
 function settings() {
@@ -48,10 +49,10 @@ function settings() {
   return seg('mode', 'Who plays', [['solo', 'Everyone solo'], ['teams', 'Teams']])
     + (teamMode() ? seg('size', 'People per team', [[2, '2'], [3, '3'], [4, '4']]) : '')
     + seg('diff', 'Difficulty', Object.entries(DIFF))
-    + seg('rounds', 'Rounds', [5, 10, 15, 20].map(x => [x, x])) + seg('timer', 'Seconds to answer', [10, 15, 20].map(x => [x, x]))
+    + seg('rounds', 'Rounds', [5, 10, 15, 20].map(x => [x, x])) + seg('timer', 'Time to answer', Object.entries(PACE))
     + `<div class="set"><span>Topics</span><div class="chips">${btn('Everything', { do: 'set', k: 'topics', v: [] }, t.length ? '' : 'on')}${TOPICS.map(x => btn(esc(x), { do: 'set', k: 'topics', v: t.includes(x) ? t.filter(y => y !== x) : [...t, x] }, t.includes(x) ? 'on' : '')).join('')}</div></div>`;
 }
-const summary = () => [teamMode() ? `Teams of ${S.set.size}` : 'Everyone solo', DIFF[S.set.diff], S.set.rounds + ' rounds', S.set.timer + ' seconds', S.set.topics.length ? S.set.topics.join(', ') : 'All topics'].join(' · ');
+const summary = () => [teamMode() ? `Teams of ${S.set.size}` : 'Everyone solo', DIFF[S.set.diff], S.set.rounds + ' rounds', PACE[S.set.timer] + ' timer', S.set.topics.length ? S.set.topics.join(', ') : 'All topics'].join(' · ');
 function roster(edit) {
   const row = p => `<li ${fit(p.name)} class="${teamMode() ? '' : `nt c${S.players.indexOf(p) % 6} t${S.players.indexOf(p) % 5}`} ${p.on ? '' : 'off'}"><b>${esc(p.name)}</b>${p.id === S.host ? '<i>host</i>' : p.guest ? '<i>no phone</i>' : p.on ? '' : '<i>away</i>'}${edit ? (teamMode() ? btn('Move', { do: 'move', id: p.id }, 'mini') : '') + (p.id === me ? '' : btn('Remove', { do: 'kick', id: p.id }, 'mini', 'data-sure="Sure?"')) : ''}</li>`;
   if (!S.players.length) return `<ul class="people empty">${['You?', 'You?', 'And you?'].map((x, i) => `<li class="nt c${[2, 4, 5][i]} t${i}"><b>${x}</b></li>`).join('')}</ul>`;
@@ -125,7 +126,7 @@ const tvScreens = {
   },
   q() {
     const list = S.ents.map((e, i) => i).filter(i => !S.ents[i].out && (!S.tie || S.tie.list.includes(i))), n = list.length;
-    return `${fuse}<div class="quiz"><div class="top"><div><p>${TOUR()}</p></div>${tools()}${clock()}</div>
+    return `${fuse}<div class="quiz"><div class="top"><div><p>${TOUR()} · ${LEVEL[S.q.d]}, ${S.q.s} seconds</p></div>${tools()}${clock()}</div>
       <div class="ask"><h1 style="--l:${S.q.q.length}">${esc(S.q.q)}</h1><figure>${topicObj(S.q.t)}</figure></div>
       <div class="tiles ${n > 12 ? 'xs' : n > 6 ? 'sm' : ''}">${list.map(i => { const x = S.sub[i] || { miss: 0 }; return `<div class="nt c${i % 6} ${x.in ? 'in' : ''}"><b ${fit(S.ents[i].name)}>${esc(S.ents[i].name)}</b><span>${x.in ? (x.ask ? 'Wants a vote' : 'Woww!') : x.miss ? `Bruh! ${esc(x.last)}` : 'Typing…'}</span></div>`; }).join('')}</div></div>`;
   },
@@ -158,7 +159,7 @@ addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.the
 const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); };
 async function startTV() {
   role = 'tv'; document.body.className = 'tv'; clips.load();
-  let bank; try { bank = await (await fetch('prompts.json?v=8')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  let bank; try { bank = await (await fetch('prompts.json?v=9')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
@@ -235,7 +236,7 @@ function gamePhone(host, mine) {
   if (P === 'intro') h += `<div class="call"><p>${TOUR()}</p><div class="card nt tape c${S.no % 6}" ${fit(S.q.t)}>${topicObj(S.q.t)}<h1>${esc(S.q.t)}</h1></div><p>${S.tie && !S.tie.list.includes(mi) ? 'Watch the tie-breaker' : 'Get ready to type'}</p></div>`;
   else if (P === 'q') {
     const e = target(), x = S.sub[mi] || {}, own = e === mi && e >= 0;
-    h = fuse + h + `<div class="quiz type">${e >= 0 ? `<h1>${esc(S.q.q)}</h1>${own ? '' : `<p class="soft">Type for ${esc(S.ents[e].name)}</p>`}<form id="ansform"><input id="a" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Your answer" placeholder="${own ? 'Type your answer' : esc(S.ents[e].name)}"><button class="big">Go</button></form><p id="msg">${teamMode() && own ? 'First good answer counts for your team' : 'Rarer answers score more'}</p><button id="plead" class="ghost" data-do="{}" hidden></button>`
+    h = fuse + h + `<div class="quiz type">${e >= 0 ? `<h1>${esc(S.q.q)}</h1>${own ? '' : `<p class="soft">Type for ${esc(S.ents[e].name)}</p>`}<form id="ansform"><input id="a" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Your answer" placeholder="${own ? 'Type your answer' : esc(S.ents[e].name)}"><button class="big">Go</button></form><p id="msg">${teamMode() && own ? 'First good answer counts for your team' : 'The rarer the answer, the more points: 10 to 100'}</p><button id="plead" class="ghost" data-do="{}" hidden></button>`
       : `<div class="card nt tape c${Math.max(0, mi) % 6}" ${fit(x.in ? 'Locked' : 'Watching')}><h1>${x.in ? (x.ask ? 'Vote coming' : 'Woww!') : 'Watching'}</h1></div><p>${x.in ? (x.ask ? 'The room decides when time is up.' : 'Your answer is in. Look at the TV.') : esc(S.q.q)}</p>`}</div>`;
   } else if (P === 'vote') {
     const v = S.vote, mineV = v.es.includes(mi), done = v.done.includes(me), only = S.players.filter(p => p.on && !p.guest).every(p => v.es.some(i => S.ents[i].ids.includes(p.id)));
