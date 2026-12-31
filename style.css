@@ -184,3 +184,12 @@ form{display:flex;gap:.6em}form button{flex:none}
 .res.sm>div{display:grid;grid-template-columns:1fr auto auto;column-gap:.8em;align-content:center;align-items:center;padding:0 1.4em 0 .9em}.res.sm b,.res.sm span{line-height:1.15}.res.sm b{grid-area:1/1;font-size:1.25em}.res.sm span{grid-area:2/1;font-size:max(1em,min(1.45em,calc(29em/var(--l))))}.res.sm .stamp{grid-area:1/2/3/3}.res.sm strong{grid-area:1/3/3/4}.res.sm strong small{display:none}
 .res.xl span{font-size:max(1.1em,min(2.5em,calc(24em/var(--l)*1.6)))}.res.xl b{flex:none;max-width:9em}.res.xl .stamp{font-size:1.6em}
 .res.sm span{font-size:max(.95em,min(1.45em,calc(24em/var(--l))))}.res.xl span{font-size:max(1.1em,min(2.5em,calc(24em/var(--l))))}.res.xs span{font-size:max(.75em,min(1.05em,calc(13em/var(--l))))}
+/* the right and wrong clips pop up over the topic picture while they play */
+.clip{position:fixed;right:2.2em;top:9.7em;width:max(200px,15em);height:max(200px,10.8em);opacity:0;pointer-events:none;border:.18em solid var(--ink);border-radius:.8em;overflow:hidden;background:#fff;box-shadow:.3em .3em 0 var(--ink);z-index:12}.clip.on{opacity:1}#clip-boo.on{z-index:13}.clip iframe{display:block;width:100%;height:100%;border:0}
+.tv .call.roast{justify-content:flex-start;padding-top:2.2em;gap:.7em}.tv .roast .card{font-size:.62em;padding:.9em 1.8em;transform:rotate(-1deg);width:30em}.tv .roast .card h1{font-size:min(3.6em,calc(28em/var(--n)),calc(80em/var(--l)))}
+body[data-phase=roast] #clip-loser{right:auto;left:50%;transform:translateX(-50%);top:auto;bottom:1.6em}
+body[data-phase=dare] #clip-loser{top:auto;bottom:1.2em;right:1.6em}
+.tv .p-dare .dare{padding-bottom:3em}
+.tv .dare,.tv .call.dare{padding:0 2.2em .6em 14em}.tv .call.dare figure{position:absolute;left:3em;top:50%;margin-top:-5em}.tv .dare .card{width:auto;max-width:100%}
+body[data-phase=dare] #clip-loser{right:auto;left:1.8em;top:50%;bottom:auto;margin-top:-3.4em}
+.tv .roast .card h1{font-size:min(3.6em,calc(28em/var(--n)),calc(48em/var(--l)))}

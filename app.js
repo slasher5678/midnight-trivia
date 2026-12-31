@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), app = $('#app'), over = $('#over');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const args = new URLSearchParams(location.search), here = location.origin + location.pathname;
-const LV = { e: 'Easy', m: 'Medium', h: 'Hard' }, DIFF = { ...LV, mix: 'Gets harder' };
+const LV = { e: 'Easy', m: 'Medium', h: 'Hard' }, DIFF = { ...LV, mix: 'Easy and medium' };
 const NEWYEAR = new Date(2027, 0, 1).getTime();
 let game, panel = false, celebrated = false;
 let S = null, me = null, role = null, act = () => {}, deadline = 0, linked = true;
@@ -48,7 +48,7 @@ function settings() {
   return seg('mode', 'Who plays', [['solo', 'Everyone solo'], ['teams', 'Teams']])
     + (teamMode() ? seg('size', 'People per team', [[2, '2'], [3, '3'], [4, '4']]) : '')
     + seg('diff', 'Difficulty', Object.entries(DIFF))
-    + seg('rounds', 'Rounds', [5, 10, 15, 20].map(x => [x, x])) + seg('timer', 'Seconds to answer', [15, 20, 30].map(x => [x, x]))
+    + seg('rounds', 'Rounds', [5, 10, 15, 20].map(x => [x, x])) + seg('timer', 'Seconds to answer', [10, 15, 20].map(x => [x, x]))
     + `<div class="set"><span>Topics</span><div class="chips">${btn('Everything', { do: 'set', k: 'topics', v: [] }, t.length ? '' : 'on')}${TOPICS.map(x => btn(esc(x), { do: 'set', k: 'topics', v: t.includes(x) ? t.filter(y => y !== x) : [...t, x] }, t.includes(x) ? 'on' : '')).join('')}</div></div>`;
 }
 const summary = () => [teamMode() ? `Teams of ${S.set.size}` : 'Everyone solo', DIFF[S.set.diff], S.set.rounds + ' rounds', S.set.timer + ' seconds', S.set.topics.length ? S.set.topics.join(', ') : 'All topics'].join(' · ');
@@ -65,6 +65,7 @@ function rockets() { // scores as tall sticky notes, best first
 const TOUR = () => S.tie ? 'Tie-breaker' : `Round ${S.round + 1} of ${S.set.rounds}`;
 const stamp = r => r.pts ? `<i class="stamp s${r.t}">${TIERS[r.t]}</i>` : '';
 const winners = () => { const es = S.ents.filter(e => !e.out), t = Math.max(...es.map(e => e.score)), w = es.filter(e => e.score === t); return w.map(e => esc(e.name)).join(' and ') + (w.length > 1 || teamMode() ? ' win' : ' wins'); };
+const roasted = () => S.roast.es.map(i => S.ents[i].name).join(' and ');
 const dared = () => S.dare.es.map(i => S.ents[i].name).join(' and ');
 const fuse = '<div class="fuse" role="timer" aria-label="Time left"><i></i></div>';
 const clock = () => flipClock('data-clock role="timer"', [2]);
@@ -73,7 +74,7 @@ const fit = n => `style="--n:${Math.max(5, ...String(n).split(/\s+/).map(w => w.
 const logo = '<div class="logo"><b>T<i>?</i></b><strong>Trivia Trials</strong></div>';
 let nextTick = 0;
 function ticks() { // timers and countdown
-  const ms = S ? S.paused ? S.paused === 1 ? 0 : S.paused : Math.max(0, deadline - Date.now()) : 0, n = Math.ceil(ms / 1000), part = S ? Math.min(1, ms / S.total) : 0, asking = S && S.phase === 'q', hot = asking && ms > 0 && ms <= 5500 && !S.paused;
+  const ms = S ? S.paused ? S.paused === 1 ? 0 : S.paused : Math.max(0, deadline - Date.now()) : 0, n = Math.ceil(ms / 1000), part = S ? Math.min(1, ms / S.total) : 0, asking = S && S.phase === 'q', hot = asking && ms > 0 && ms <= 4000 && !S.paused;
   document.querySelectorAll('.fuse').forEach(f => { f.firstChild.style.transform = `scaleX(${part})`; const c = 'fuse ' + (part < .3 ? 'red' : part < .6 ? 'mid' : ''); if (f.className !== c) f.className = c; });
   document.querySelectorAll('[data-clock]').forEach(c => {
     c.classList.toggle('hot', n <= 5);
@@ -82,7 +83,7 @@ function ticks() { // timers and countdown
   const snd = $('#snd'); if (snd) snd.hidden = fx.on();
   document.body.classList.toggle('panic', !!hot);
   // The ticking doubles, then doubles again, as time runs out
-  if (role === 'tv' && asking && ms > 0 && !S.paused && Date.now() >= nextTick) { nextTick = Date.now() + (ms < 3000 ? 200 : ms < 6500 ? 400 : 1000); fx.play.panic(hot); }
+  if (role === 'tv' && asking && ms > 0 && !S.paused && Date.now() >= nextTick) { nextTick = Date.now() + (ms < 3000 ? 200 : ms < 5500 ? 400 : 1000); fx.play.panic(hot); }
   if (role === 'phone' && asking && ms < 450) autoSend();
   const d = NEWYEAR - Date.now(), el = $('#ny'), sec = Math.ceil(d / 1000), pad = x => String(x).padStart(2, '0');
   if (el) {
@@ -126,7 +127,7 @@ const tvScreens = {
     const list = S.ents.map((e, i) => i).filter(i => !S.ents[i].out && (!S.tie || S.tie.list.includes(i))), n = list.length;
     return `${fuse}<div class="quiz"><div class="top"><div><p>${TOUR()}</p></div>${tools()}${clock()}</div>
       <div class="ask"><h1 style="--l:${S.q.q.length}">${esc(S.q.q)}</h1><figure>${topicObj(S.q.t)}</figure></div>
-      <div class="tiles ${n > 12 ? 'xs' : n > 6 ? 'sm' : ''}">${list.map(i => { const x = S.sub[i] || { miss: 0 }; return `<div class="nt c${i % 6} ${x.in ? 'in' : ''}"><b ${fit(S.ents[i].name)}>${esc(S.ents[i].name)}</b><span>${x.in ? (x.ask ? 'Wants a vote' : 'Woww!') : x.miss ? `Booo! ${esc(x.last)}` : 'Typing…'}</span></div>`; }).join('')}</div></div>`;
+      <div class="tiles ${n > 12 ? 'xs' : n > 6 ? 'sm' : ''}">${list.map(i => { const x = S.sub[i] || { miss: 0 }; return `<div class="nt c${i % 6} ${x.in ? 'in' : ''}"><b ${fit(S.ents[i].name)}>${esc(S.ents[i].name)}</b><span>${x.in ? (x.ask ? 'Wants a vote' : 'Woww!') : x.miss ? `Bruh! ${esc(x.last)}` : 'Typing…'}</span></div>`; }).join('')}</div></div>`;
   },
   vote() {
     const v = S.vote;
@@ -138,13 +139,14 @@ const tvScreens = {
       <div class="res ${n > 12 ? 'xs' : n > 6 ? 'sm' : n < 4 ? 'xl' : ''}">${S.res.map((r, k) => `<div class="nt c${r.i % 6} ${r.pts ? '' : 'nil'}" style="animation-delay:${Math.min(k, 9) * .12}s"><b>${esc(S.ents[r.i].name)}</b><span style="--l:${Math.max(4, r.a.length)}">${r.pts ? esc(r.a) : r.a ? `<s>${esc(r.a)}</s>` : 'Nothing'}</span>${stamp(r)}<strong>${r.pts ? '+' + r.pts : 0}${r.dup ? '<small>same answer, half points</small>' : ''}</strong></div>`).join('')}</div>
       ${S.q.miss && S.q.miss.length ? `<p class="missed">Nobody said <b>${S.q.miss.map(esc).join(', ')}</b></p>` : ''}</div>`;
   },
+  roast() { return `${fuse}<div class="call roast"><p>${esc(S.roast.why)}</p><div class="card nt tape c4" style="--l:${roasted().length};${fit(roasted()).slice(7, -1)}"><h1>${esc(roasted())}</h1></div><p>${S.roast.es.length > 1 ? 'are' : 'is'} heading for the dare</p></div>`; },
   board() { return bar() + `<div class="score"><h1>After round ${S.round}</h1>${rockets()}<div class="row">${btn('Keep going', { do: 'next', no: S.no }, 'big', 'data-go')}</div></div>`; },
   final() {
     const es = S.ents.filter(e => !e.out), top = Math.max(...es.map(e => e.score)), w = es.filter(e => e.score === top);
     return bar() + `<div class="score fin"><div class="champ">${TROPHY}<h1>${winners()}</h1>${teamMode() && w.length === 1 ? `<p>${esc(members(w[0]))}</p>` : ''}</div>${rockets()}<div class="row">${es.length > 1 ? btn('Who does the dare?', { do: 'next', no: S.no }, 'big', 'data-go') : btn('Play again', { do: 'again' }, 'big', 'data-go')}</div></div>`;
   },
   dare() {
-    return bar() + `<div class="call dare"><p>Last place does a dare</p><div class="card nt tape c4" style="--l:${dared().length};${fit(dared()).slice(7, -1)}"><h1>${esc(dared())}</h1></div><h2 style="--l:${S.dare.text.length}">${esc(S.dare.text)}</h2><div class="row">${btn('Different dare', { do: 'dare' }, 'ghost')}${btn('Play again', { do: 'again' }, 'big', 'data-go')}</div></div>`;
+    return bar() + `<div class="call dare"><figure>${topicObj('History')}</figure><p>Last place does a dare</p><div class="card nt tape c4" style="--l:${dared().length};${fit(dared()).slice(7, -1)}"><h1>${esc(dared())}</h1></div><h2 style="--l:${S.dare.text.length}">${esc(S.dare.text)}</h2><div class="row">${btn('Different dare', { do: 'dare' }, 'ghost')}${btn('Play again', { do: 'again' }, 'big', 'data-go')}</div></div>`;
   }
 };
 // Largest prompt lettering that fits above the players
@@ -155,13 +157,14 @@ function fitAsk() {
 addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.then(fitAsk);
 const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); };
 async function startTV() {
-  role = 'tv'; document.body.className = 'tv';
-  let bank; try { bank = await (await fetch('prompts.json?v=6')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  role = 'tv'; document.body.className = 'tv'; clips.load();
+  let bank; try { bank = await (await fetch('prompts.json?v=8')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
+    if (ev === 'ask') { jingles.play(game.S.q.t); nextTick = Date.now() + 2100; } // the ticking waits for the jingle
     if (fx.play[ev]) fx.play[ev]();
-    if (ev === 'genius') { fx.burst(.2, .3); fx.burst(.8, .25); } if (ev === 'win') fx.show(9); if (ev === 'turn') fx.clear();
+    if (ev === 'genius') { fx.burst(.2, .3); fx.burst(.8, .25); } if (ev === 'win') fx.show(9); if (ev === 'turn' || ev === 'loser') fx.clear();
   });
   local.newroom = () => { panel = false; game.fresh(); link(); game.emit(); };
   act = m => game.handle(m, 'tv');
@@ -220,7 +223,7 @@ function patch() {
   const e = target(), x = S.sub[e]; if (!x) return; const k = S.no + ':' + e;
   if (g.dataset.k !== k) { g.dataset.k = k; g.dataset.m = 0; if (typing !== k) { typing = k; i.value = ''; i.focus({ preventScroll: true }); } }
   if (+g.dataset.m !== x.miss) {
-    g.dataset.m = x.miss; g.className = 'boo'; g.textContent = `Booo! "${x.last}" isn't on the list`;
+    g.dataset.m = x.miss; g.className = 'boo'; g.textContent = `Bruh! "${x.last}" isn't on the list`;
     if (i.value.trim().slice(0, 40) === x.last) i.value = '';
     const b = $('#plead'); b.hidden = false; b.textContent = `Ask the room to accept "${x.last}"`; b.dataset.do = JSON.stringify({ do: 'plead', e, no: S.no, text: x.last });
     if (navigator.vibrate) navigator.vibrate(60);
@@ -237,6 +240,8 @@ function gamePhone(host, mine) {
   } else if (P === 'vote') {
     const v = S.vote, mineV = v.es.includes(mi), done = v.done.includes(me), only = S.players.filter(p => p.on && !p.guest).every(p => v.es.some(i => S.ents[i].ids.includes(p.id)));
     h = fuse + h + `<div class="call vote"><p>${esc(S.q.q)}</p><div class="card nt tape c1" ${fit(v.text)}><h1>${esc(v.text)}</h1></div>${!mine || (mineV && !only) ? `<p>${mineV ? 'The room is voting on your answer' : 'The room is voting'}</p>` : done ? '<p>Vote sent</p>' : `<p>Does it count?</p><div class="picks">${btn('Yes', { do: 'vote', v: true, no: S.no }, 'big')}${btn('No', { do: 'vote', v: false, no: S.no }, 'big nope')}</div>`}</div>`;
+  } else if (P === 'roast') {
+    h += `<div class="call"><p>${esc(S.roast.why)}</p><div class="card nt tape c4" ${fit(roasted())}><h1>${S.roast.es.includes(mi) ? 'You' : esc(roasted())}</h1></div><p>${S.roast.es.includes(mi) ? 'Score soon or do the dare' : 'Look at the TV'}</p></div>`;
   } else if (P === 'reveal') {
     const r = S.res.find(r => r.i === mi);
     h += `<div class="quiz">${r ? `<div class="mine nt tape c${mi % 6} ${r.pts ? '' : 'nil'}" ${fit(r.a)}><p>${r.pts ? 'You said' : r.a ? 'Not this time' : 'No answer'}</p>${r.a ? `<h1>${esc(r.a)}</h1>` : ''}${stamp(r)}<strong>+${r.pts}</strong>${r.dup ? '<p>Someone else said it too, so half points</p>' : ''}</div>` : ''}<ol class="table">${S.res.filter(x => x !== r).map(x => `<li class="nt c${x.i % 6}"><b>${esc(S.ents[x.i].name)}</b><span>${x.pts ? esc(x.a) : 'Missed'}</span><strong>+${x.pts}</strong></li>`).join('')}</ol></div>`;
@@ -244,7 +249,7 @@ function gamePhone(host, mine) {
     h += `<div class="score">${P === 'dare' ? `<div class="mine nt tape c4" ${fit(dared())}><p>Last place does a dare</p><h1>${esc(dared())}</h1></div><h2>${esc(S.dare.text)}</h2>` : `${P === 'final' ? TROPHY : ''}<h1>${P === 'final' ? winners() : 'After round ' + S.round}</h1>`}<ol class="table">${S.ents.filter(e => !e.out).slice().sort((a, b) => b.score - a.score).map(x => `<li class="nt c${S.ents.indexOf(x) % 6}"><b>${esc(x.name)}</b><span>${x === my ? 'You' : ''}</span><strong>${x.score}</strong></li>`).join('')}</ol></div>`;
   }
   const over_ = /final|dare/.test(P), many = S.ents.filter(e => !e.out).length > 1;
-  return h + `<footer>${S.paused ? '<p>Paused</p>' : ''}${host && P === 'final' && many ? btn('Show the dare', { do: 'next', no: S.no }, 'big') : ''}${host && P === 'dare' ? btn('Different dare', { do: 'dare' }, 'ghost') : ''}${host && over_ ? btn('Play again', { do: 'again' }, P === 'final' && many ? 'ghost' : 'big') : ''}${host && !over_ ? `<div class="row">${btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'ghost')}${P === 'q' ? btn('Skip prompt', { do: 'skip' }, 'ghost', 'data-sure="Sure?"') : ''}${P === 'reveal' || P === 'board' ? btn('Next', { do: 'next', no: S.no }, 'ghost') : ''}${btn('End game', { do: 'end' }, 'ghost', 'data-sure="Sure?"')}</div>` : ''}${mine && !host && !(H && H.on) ? btn('Host is away. Take over', { do: 'claim' }, 'ghost') : ''}</footer>`;
+  return h + `<footer>${S.paused ? '<p>Paused</p>' : ''}${host && P === 'final' && many ? btn('Show the dare', { do: 'next', no: S.no }, 'big') : ''}${host && P === 'dare' ? btn('Different dare', { do: 'dare' }, 'ghost') : ''}${host && over_ ? btn('Play again', { do: 'again' }, P === 'final' && many ? 'ghost' : 'big') : ''}${host && !over_ ? `<div class="row">${btn(S.paused ? 'Resume' : 'Pause', { do: 'pause' }, 'ghost')}${P === 'q' ? btn('Skip prompt', { do: 'skip' }, 'ghost', 'data-sure="Sure?"') : ''}${/reveal|roast|board/.test(P) ? btn('Next', { do: 'next', no: S.no }, 'ghost') : ''}${btn('End game', { do: 'end' }, 'ghost', 'data-sure="Sure?"')}</div>` : ''}${mine && !host && !(H && H.on) ? btn('Host is away. Take over', { do: 'claim' }, 'ghost') : ''}</footer>`;
 }
 let watching = false;
 function lobbyPhone(host, mine) {

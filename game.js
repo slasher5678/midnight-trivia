@@ -2,7 +2,7 @@
 const TOPICS = ['General knowledge', 'Movies & TV', 'Music', 'Sport', 'Science & nature', 'History', 'Geography', 'Food & drink', 'Arts & books', 'Bollywood & India', 'New Year'];
 const TEAMS = ['Sparklers', 'Rockets', 'Confetti', 'Bubbly', 'Streamers', 'Party Poppers', 'Glitter', 'Midnighters', 'Balloons', 'Disco Balls', 'Toasts', 'Fireflies'];
 const TIERS = ['Obvious', 'Solid', 'Rare', 'Genius', 'Voted in'], PTS = [10, 30, 60, 100, 60], MAX = 24, GRACE = 900;
-const OK = { mode: ['solo', 'teams'], size: [2, 3, 4], diff: ['e', 'm', 'h', 'mix'], rounds: [5, 10, 15, 20], timer: [15, 20, 30] };
+const OK = { mode: ['solo', 'teams'], size: [2, 3, 4], diff: ['e', 'm', 'h', 'mix'], rounds: [5, 10, 15, 20], timer: [10, 15, 20] };
 const DARES = ['Speak in a movie villain voice until midnight', 'Do your best catwalk across the room', 'Sing the chorus of any song chosen by the winner', 'Dance for 20 seconds with no music', 'Give a dramatic award speech for coming last', 'Do an impression of someone in this room until they guess who', 'Refill everybody\'s drinks', 'Call a friend and sing them Happy New Year', 'Talk like a news reader for the next 10 minutes', 'Hold a plank while the room counts to 20', 'Let the winner pick your next selfie pose, then take it', 'Do the chicken dance, with full commitment', 'Compliment every person in the room, one by one', 'Act out a movie scene until someone names the movie', 'Balance a spoon on your nose for 5 seconds', 'Moonwalk from one end of the room to the other', 'Tell your most embarrassing story, or eat a slice of lemon', 'Be the winner\'s personal waiter for one round of snacks', 'Do ten squats while saying the alphabet', 'Let the room give you a new name until midnight', 'Say a tongue twister three times fast', 'Serenade the nearest snack', 'Do your best animal impression until someone guesses it', 'Wear something silly on your head until midnight', 'Give a weather forecast for this party', 'Rap about the person on your left for 15 seconds', 'Do a slow motion victory lap for the winner', 'Read your last sent text in a romantic voice', 'Show the room your best Bollywood hook step', 'Freeze like a statue until someone makes you laugh', 'Make a New Year\'s resolution the winner chooses', 'Do an air guitar solo on your knees', 'Speak only in questions for the next 5 minutes', 'Lead the room in a 10 second cheer for the winner'];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clean = s => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
@@ -48,7 +48,7 @@ class Game {
   constructor(bank, onChange, onEvent) {
     this.bank = bank; this.change = onChange; this.event = onEvent; this.last = {};
     this.used = new Set(store.get('tt-used') || []);
-    const s = store.get('tt-game');
+    const s = store.get('tt-game2');
     if (s && Date.now() - s.at < 12 * 36e5) {
       this.S = s.S; this.key = s.key; this.end = s.left > 0 ? Date.now() + Math.max(s.left, 3000) : 0;
     } else this.fresh();
@@ -60,12 +60,12 @@ class Game {
     this.key = null; this.end = 0;
     this.S = {
       code: Array.from(crypto.getRandomValues(new Uint8Array(4)), b => L[b % L.length]).join(''), seq: 0, phase: 'lobby', players: [], host: null, teams: 2,
-      set: { mode: 'solo', size: 2, diff: 'mix', rounds: 10, timer: 20, topics: [] },
+      set: { mode: 'solo', size: 2, diff: 'mix', rounds: 10, timer: 10, topics: [] },
       ents: [], round: 0, no: 0, total: 1, q: null, sub: [], res: null, vote: null, dare: null, paused: false, tie: null
     };
   }
   left() { return this.S.paused ? this.S.paused : this.end ? Math.max(0, this.end - Date.now()) : 0; }
-  save() { store.set('tt-game', { at: Date.now(), S: this.S, key: this.key, left: this.left() }); }
+  save() { store.set('tt-game2', { at: Date.now(), S: this.S, key: this.key, left: this.left() }); }
   emit() { this.S.seq = Math.max(this.S.seq + 1, Date.now()); this.save(); this.change(); }
   // What everyone sees. Answers are only included once revealed.
   view() { return { ...this.S, left: this.left() }; }
@@ -76,7 +76,7 @@ class Game {
     if (ch) this.emit();
     if (S.paused || !this.end || now < this.end + (S.phase === 'q' ? GRACE : 0)) return;
     this.end = 0;
-    ({ intro: () => this.ask(), q: () => this.close(), vote: () => this.tally(), reveal: () => this.next(), board: () => this.turn(), final: () => this.dare() }[S.phase] || (() => {}))();
+    ({ intro: () => this.ask(), q: () => this.close(), vote: () => this.tally(), reveal: () => this.next(), roast: () => this.advance(), board: () => this.turn(), final: () => this.dare() }[S.phase] || (() => {}))();
   }
   wait(ms) { this.S.total = ms; this.end = Date.now() + ms; }
 
@@ -121,9 +121,9 @@ class Game {
         S.vote.done.push(from); S.vote[m.v ? 'yes' : 'no']++; this.emit();
         if (this.voters().every(id => S.vote.done.includes(id))) this.end = Math.min(this.end, Date.now() + 700); return;
       }
-      case 'next': if (boss && m.no === S.no) { if (S.phase === 'reveal') this.next(); else if (S.phase === 'board') this.turn(); else if (S.phase === 'final') this.dare(); } return;
+      case 'next': if (boss && m.no === S.no) { if (S.phase === 'reveal') this.next(); else if (S.phase === 'roast') this.advance(); else if (S.phase === 'board') this.turn(); else if (S.phase === 'final') this.dare(); } return;
       case 'dare': if (boss && S.phase === 'dare') { this.dare(); } return;
-      case 'skip': if (boss && S.phase === 'q') { S.paused = false; S.no++; this.ask(); } return;
+      case 'skip': if (boss && S.phase === 'q') { S.paused = false; S.no++; this.ask(true); } return;
       case 'pause': if (boss && live && !/final|dare/.test(S.phase)) this.pause(!S.paused); return;
       case 'end': if (boss && live && !/final|dare/.test(S.phase)) this.finish(); return;
       case 'again': if (boss && live) { S.phase = 'lobby'; S.q = S.res = S.vote = S.dare = null; S.sub = []; S.ents = []; S.tie = null; S.paused = false; this.end = 0; if (S.set.mode === 'teams') this.fit(); this.emit(); } return;
@@ -174,7 +174,7 @@ class Game {
     S.ents = S.set.mode === 'solo' ? S.players.map(p => ({ name: p.name, score: 0, ids: [p.id] }))
       : Array.from({ length: S.teams }, (_, t) => ({ name: TEAMS[t], score: 0, ids: S.players.filter(p => p.team === t).map(p => p.id) })).filter(e => e.ids.length);
     if (S.set.mode === 'teams') S.ents.forEach((e, i) => S.players.forEach(p => { if (e.ids.includes(p.id)) p.team = i; }));
-    S.round = 0; S.no = 0; S.tie = null; S.paused = false; this.recent = []; this.turn();
+    S.round = 0; S.no = 0; S.tie = null; S.paused = false; this.recent = []; this.cold = {}; this.lastRoast = 0; this.turn();
   }
   playing() { const S = this.S; return S.ents.map((e, i) => i).filter(i => !S.ents[i].out && (!S.tie || S.tie.list.includes(i))); }
   awake(id) { const p = this.S.players.find(p => p.id === id); return p && !p.guest && p.on; }
@@ -185,21 +185,23 @@ class Game {
   prompt() { return this.bank.find(q => q.i === this.key.id); }
   turn() {
     const S = this.S; S.no++; S.res = S.vote = null; S.sub = []; this.pickPrompt();
-    S.phase = 'intro'; this.wait(2600); this.event('turn'); this.emit();
+    this.event('turn');
+    if (S.no > 1 && !S.tie) return this.ask();
+    S.phase = 'intro'; this.wait(3000); this.emit();
   }
   /* A new topic each time, and never a prompt this TV has already used until they run out */
   pickPrompt() {
-    const S = this.S, x = S.round / S.set.rounds, lv = S.tie ? 'm' : S.set.diff !== 'mix' ? S.set.diff : x < .3 ? 'e' : x < .5 ? 'em'[Math.random() * 2 | 0] : x < .8 ? 'm' : 'h';
+    const S = this.S, ok = S.set.diff === 'mix' || S.tie ? 'em' : S.set.diff, lv = ok === 'em' ? (Math.random() < .6 ? 'e' : 'm') : ok;
     const topics = S.set.topics.length ? S.set.topics : TOPICS, kin = q => /^w(co|ci|fi|ac)/.test(q.i) ? q.i.slice(0, 3) : q.i, rec = this.recent = this.recent || [];
-    const find = (l, seen, fresh) => { for (const t of shuffle(topics)) { if (fresh && rec.slice(-3).some(r => r.t === t)) continue; const c = this.bank.filter(q => q.t === t && (!l || q.l === l) && (seen || !this.used.has(q.i)) && !(fresh && rec.slice(-7).some(r => r.k === kin(q)))); if (c.length) return c[Math.random() * c.length | 0]; } };
-    let q = find(lv, 0, 1) || find(lv === 'h' ? 'm' : 0, 0, 1) || find(lv) || find(0, 0, 1) || find();
-    if (!q) { this.bank.forEach(q => topics.includes(q.t) && this.used.delete(q.i)); q = find(lv, 0, 1) || find(0, 0, 1) || find(); }
+    const find = (l, seen, fresh) => { for (const t of shuffle(topics)) { if (fresh && rec.slice(-3).some(r => r.t === t)) continue; const c = this.bank.filter(q => q.t === t && (!l || l.includes(q.l)) && (seen || !this.used.has(q.i)) && !(fresh && rec.slice(-7).some(r => r.k === kin(q)))); if (c.length) return c[Math.random() * c.length | 0]; } };
+    let q = find(lv, 0, 1) || find(ok, 0, 1) || find(ok) || (S.set.diff === 'mix' ? 0 : find('em', 0, 1));
+    if (!q) { this.bank.forEach(q => topics.includes(q.t) && this.used.delete(q.i)); q = find(ok, 0, 1) || find(ok) || find(0, 0, 1) || find(); }
     this.used.add(q.i); store.set('tt-used', [...this.used]); rec.push({ t: q.t, k: kin(q) });
     this.key = { id: q.i, in: {} }; S.q = { t: q.t, d: q.l };
   }
-  ask() {
-    const S = this.S; if (S.phase === 'q') this.pickPrompt();
-    S.q.q = this.prompt().q; S.sub = S.ents.map(() => ({ miss: 0 })); S.phase = 'q'; this.wait(S.set.timer * 1000); this.emit();
+  ask(swap) {
+    const S = this.S; if (swap) this.pickPrompt();
+    S.q.q = this.prompt().q; S.sub = S.ents.map(() => ({ miss: 0 })); S.phase = 'q'; this.wait(S.set.timer * 1000); this.event('ask'); this.emit();
   }
   close() { // time is up: the room votes on anything that was not on the list, then the scores
     const S = this.S, by = {};
@@ -225,12 +227,26 @@ class Game {
     // Good ones nobody said
     const pool = q.m === 'h' ? [...q.a[2], ...q.a[3]] : q.a[2];
     S.q.miss = shuffle(pool.map(x => x.split('=')[0]).filter(x => !same[norm(x)])).slice(0, 3);
-    S.vote = null; S.phase = 'reveal'; S.no++; this.wait(Math.min(10000, 5000 + list.length * 400));
+    this.cold = this.cold || {}; S.res.forEach(r => this.cold[r.i] = r.pts ? 0 : (this.cold[r.i] || 0) + 1);
+    S.vote = null; S.phase = 'reveal'; S.no++; this.wait(Math.min(6500, 3400 + list.length * 250));
     this.event(S.res.some(r => r.t === 3) ? 'genius' : S.res.some(r => r.pts) ? 'reveal' : 'boo'); this.emit();
   }
+  /* Someone to pick on: still on zero, three misses running, or far behind. Not every round, and never everyone. */
+  loser() {
+    const S = this.S, done = S.round + 1; if (S.tie || done < 3 || done >= S.set.rounds || done - (this.lastRoast || 0) < 3) return null;
+    const act = S.ents.map((e, i) => i).filter(i => !S.ents[i].out && !S.ents[i].late); if (act.length < 2) return null;
+    const pts = i => S.ents[i].score, avg = act.reduce((n, i) => n + pts(i), 0) / act.length; if (!avg) return null;
+    const why = i => pts(i) === 0 ? 'Still on zero' : (this.cold || {})[i] >= 3 ? `${this.cold[i]} misses in a row` : pts(i) < avg * .35 ? 'Way behind' : '';
+    const i = act.filter(why).sort((a, b) => pts(a) - pts(b))[0]; if (i === undefined) return null;
+    const es = act.filter(j => why(j) && pts(j) === pts(i) && why(j) === why(i)); return es.length < act.length ? { es, why: why(i) } : null;
+  }
   next() {
-    const S = this.S; S.round++;
-    if (!S.tie && S.round < S.set.rounds) { if (S.round % 5) return this.turn(); S.phase = 'board'; S.q = S.res = null; S.no++; this.wait(6000); return this.emit(); }
+    const S = this.S, l = this.loser(); if (!l) return this.advance();
+    this.lastRoast = S.round + 1; S.roast = l; S.phase = 'roast'; S.no++; this.wait(5700); this.event('loser'); this.emit();
+  }
+  advance() {
+    const S = this.S; S.round++; S.roast = null;
+    if (!S.tie && S.round < S.set.rounds) { if (S.round % 5) return this.turn(); S.phase = 'board'; S.q = S.res = null; S.no++; this.wait(4500); return this.emit(); }
     const act = S.ents.map((e, i) => i).filter(i => !S.ents[i].out), top = Math.max(...act.map(i => S.ents[i].score)), list = act.filter(i => S.ents[i].score === top), lap = S.tie ? S.tie.lap + 1 : 1;
     if (list.length > 1 && lap <= 3) { S.tie = { list, lap }; return this.turn(); }
     this.finish();
@@ -240,6 +256,6 @@ class Game {
   dare() {
     const S = this.S, all = S.ents.map((e, i) => i).filter(i => !S.ents[i].out), on = all.filter(i => !S.ents[i].late), c = on.length > 1 ? on : all; if (all.length < 2) return;
     const low = Math.min(...c.map(i => S.ents[i].score)); this.dares = this.dares && this.dares.length ? this.dares : shuffle(DARES);
-    S.dare = { es: c.filter(i => S.ents[i].score === low), text: this.dares.pop() }; S.phase = 'dare'; S.no++; this.end = 0; this.event('boo'); this.emit();
+    S.dare = { es: c.filter(i => S.ents[i].score === low), text: this.dares.pop() }; S.phase = 'dare'; S.no++; this.end = 0; this.event('loser'); this.emit();
   }
 }

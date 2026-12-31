@@ -47,20 +47,25 @@ const fx = (() => {
   const WOW = [[0, 300, 620, 170], [.3, 760, 1180, 330], [.55, 700, 1050, 300], [1, 320, 640, 150]], BOO = [[0, 250, 700, 150], [.15, 330, 800, 142], [1, 300, 720, 112]];
   let lastBoo = 0, lastWow = 0;
   const voice = (n, len, sh, v) => { if (ac && ac.state === 'running') crowd(ac, ac.destination, ac.currentTime, n, len, sh, v); };
-  const play = {
+  const backup = {
     wow: () => { const t = Date.now(); if (t - lastWow < 250) return; lastWow = t; voice(5, .95, WOW, .75); },
     boo: () => { const t = Date.now(); if (t - lastBoo < 650) return; lastBoo = t; voice(8, .75, BOO, .75); },
-    genius: () => { voice(12, 1.7, WOW, 1); [523, 659, 784, 1047].forEach((f, i) => tone(f, .2 + i * .09, .35)); },
+    loser: () => [392, 370, 349, 330].forEach((f, i) => tone(f, i * .32, i === 3 ? 1.1 : .3, 'sawtooth', .12))
+  };
+  const play = {
+    wow: () => { if (!clips.play('wow')) backup.wow(); },
+    boo: () => { if (!clips.play('boo')) backup.boo(); },
+    loser: () => { if (!clips.play('loser')) backup.loser(); },
+    genius: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .4)),
     reveal: () => [523, 659, 784].forEach((f, i) => tone(f, i * .08, .3)),
     panic: hot => { tone(hot ? 1250 : 820, 0, .05, 'square', hot ? .09 : .05); if (hot) tone(70, 0, .12, 'sine', .3); },
     tick: () => tone(900, 0, .06, 'square', .05),
     note: i => { tone([262, 330, 392, 523, 440, 392, 330][i % 7], 0, .12); tone(120, 0, .07, 'sine', .2); },
     stamp: i => { tone(i ? 523 : 392, 0, .5); tone(i ? 784 : 587, 0, .5); tone(80, 0, .2, 'sine', .3); },
-    turn: () => { tone(440, 0, .15); tone(660, .13, .25); },
     lock: () => tone(300, 0, .18),
     right: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .35)),
     wrong: () => { tone(220, 0, .3, 'sawtooth', .09); tone(165, .2, .5, 'sawtooth', .09); },
     win: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => tone(f, i * .15, .5)),
   };
-  return { burst, show, clear, play, on: () => !!ac && ac.state === 'running', crowd, WOW, BOO };
+  return { burst, show, clear, play, backup, ctx: () => ac, on: () => !!ac && ac.state === 'running', crowd, WOW, BOO };
 })();
