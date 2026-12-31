@@ -135,7 +135,7 @@ const tvScreens = {
   reveal() {
     const n = S.res.length;
     return `${fuse}<div class="quiz"><div class="top"><div><h2 class="nt c2">${esc(S.q.q)}</h2></div>${btn('Next', { do: 'next', no: S.no }, 'mini', 'data-go')}</div>
-      <div class="res ${n > 12 ? 'xs' : n > 6 ? 'sm' : n < 4 ? 'xl' : ''}">${S.res.map((r, k) => `<div class="nt c${r.i % 6} ${r.pts ? '' : 'nil'}" style="animation-delay:${Math.min(k, 9) * .12}s"><b>${esc(S.ents[r.i].name)}</b><span>${r.pts ? esc(r.a) : r.a ? `<s>${esc(r.a)}</s>` : 'Nothing'}</span>${stamp(r)}<strong>${r.pts ? '+' + r.pts : 0}${r.dup ? '<small>same answer, half points</small>' : ''}</strong></div>`).join('')}</div>
+      <div class="res ${n > 12 ? 'xs' : n > 6 ? 'sm' : n < 4 ? 'xl' : ''}">${S.res.map((r, k) => `<div class="nt c${r.i % 6} ${r.pts ? '' : 'nil'}" style="animation-delay:${Math.min(k, 9) * .12}s"><b>${esc(S.ents[r.i].name)}</b><span style="--l:${Math.max(4, r.a.length)}">${r.pts ? esc(r.a) : r.a ? `<s>${esc(r.a)}</s>` : 'Nothing'}</span>${stamp(r)}<strong>${r.pts ? '+' + r.pts : 0}${r.dup ? '<small>same answer, half points</small>' : ''}</strong></div>`).join('')}</div>
       ${S.q.miss && S.q.miss.length ? `<p class="missed">Nobody said <b>${S.q.miss.map(esc).join(', ')}</b></p>` : ''}</div>`;
   },
   board() { return bar() + `<div class="score"><h1>After round ${S.round}</h1>${rockets()}<div class="row">${btn('Keep going', { do: 'next', no: S.no }, 'big', 'data-go')}</div></div>`; },
@@ -156,7 +156,7 @@ addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.the
 const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); };
 async function startTV() {
   role = 'tv'; document.body.className = 'tv';
-  let bank; try { bank = await (await fetch('prompts.json?v=5')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  let bank; try { bank = await (await fetch('prompts.json?v=6')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {
