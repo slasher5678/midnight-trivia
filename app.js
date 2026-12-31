@@ -97,20 +97,24 @@ function ticks() { // timers and countdown
 setInterval(ticks, 100);
 
 /* ---------- TV ---------- */
-// The last ten seconds, then the kitten takes over the whole screen and dances through four loops
+// The last ten seconds, then the New Year video fills the screen four times, with the cats dancing on top
 let preview = 0; const rehearse = () => { celebrated = false; preview = Date.now() + 10400; }; // "See midnight" in the settings
-const PARTY = () => `<div class="ny27"><h1><span>Happy</span><span>New</span><span>Year</span><strong>2027</strong></h1><img class="stand mv-lean" src="memes/clockcat.png" alt="">${Array.from({ length: 26 }, (_, i) => `<i class="spark" style="left:${i % 2 ? (i * 37 + 5) % 26 : (i * 37 + 5) % 96}%;top:${i % 2 ? (i * 53 + 9) % 92 : i % 4 ? i % 3 : 84 + i % 9}%;animation-delay:-${(i * .37 % 2.2).toFixed(2)}s;font-size:${1.4 + i % 4 * .7}em"></i>`).join('')}<div class="row27">${['laughcry', 'watchcat', 'chad', 'cackle', 'guinea', 'smirk'].map((m, i) => `<img src="memes/${m}.png" alt="" class="mv-hop" style="animation-delay:-${i * .17}s">`).join('')}</div></div>`;
+const KIT = '<i class="kit"><img src="memes/kitten1.png" alt=""><img src="memes/kitten2.png" alt=""></i>';
+const PARTY = () => `<div class="ny27"><h1><span>Happy</span><span>New</span><span>Year</span><strong>2027</strong></h1>${Array.from({ length: 22 }, (_, i) => `<i class="spark" style="left:${i % 2 ? (i * 37 + 5) % 24 : 74 + (i * 37 + 5) % 24}%;top:${(i * 53 + 9) % 92}%;animation-delay:-${(i * .37 % 2.2).toFixed(2)}s;font-size:${1.4 + i % 4 * .7}em"></i>`).join('')}${KIT}<div class="row27">${['guinea', 'laughcry', 'clockcat', 'chad', 'watchcat', 'cackle'].map((m, i) => `<img src="memes/${m}.png" alt="" class="mv-hop" style="animation-delay:-${i * .17}s">`).join('')}</div></div>`;
 function midnight(d) {
   const cat = $('#cat');
   if (d <= 10000 && d > 0) {
-    if (over.hidden) { if (!/lobby|final|dare/.test(S.phase)) game.pause(true); over.hidden = false; over.className = ''; clips.cat.stop(); for (const k in clips.P) if (clips.P[k].live) clips.P[k].stop(); memes.place(); }
-    if (d < 6000 && cat && !cat.classList.contains('full') && clips.cat.play('dance', 9, true)) cat.classList.add('full'); // warms up silently behind the countdown
+    if (over.hidden) { if (!/lobby|final|dare/.test(game.S.phase)) game.pause(true); over.hidden = false; over.className = ''; clips.cat.stop(); for (const k in clips.P) if (clips.P[k].live) clips.P[k].stop(); memes.place(); }
+    if (d < 6000 && cat && !cat.classList.contains('full') && clips.cat.play('newyear', 9, true)) cat.classList.add('full'); // warms up silently behind the countdown
     const n = Math.ceil(d / 1000); if (over.dataset.n !== String(n)) { over.dataset.n = n; if (!over.querySelector('.flip')) over.innerHTML = flipClock('', [2]); over.firstChild.classList.toggle('hot', n <= 5); setFlip(over, String(n).padStart(2, '0')); fx.play.tick(); }
   } else if (d <= 0 && d > -20000 && !celebrated) {
     celebrated = true; over.hidden = false; over.className = 'party'; over.innerHTML = PARTY(); over.dataset.n = '';
     const c = clips.cat; if (c.live) { c.loops = 4; c.p.seekTo(0, true); if (fx.on()) c.p.unMute(); c.p.setVolume(100); c.p.playVideo(); }
-    fx.show(41, true); fx.play.win();
-    setTimeout(() => { over.hidden = true; over.className = ''; over.innerHTML = ''; clips.cat.stop(); preview = 0; if (Date.now() < NEWYEAR) celebrated = false; drawTV(); }, 42000);
+    fx.show(165, true);
+    const t = Date.now(), iv = setInterval(() => { // until the fourth loop ends; 40 seconds of cats and fireworks if the video can't play
+      over.classList.toggle('vid', !!(c.live && c.begun)); const el = Date.now() - t; if (el < 165000 && (c.live && c.begun || el < 40000 && !(c.begun && !c.live))) return;
+      clearInterval(iv); over.hidden = true; over.className = ''; over.innerHTML = ''; c.stop(); fx.clear(); preview = 0; if (Date.now() < NEWYEAR) celebrated = false; drawTV();
+    }, 200);
   }
 }
 const qr = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ scalable: true, margin: 2 }); };
@@ -167,7 +171,7 @@ addEventListener('resize', fitAsk); if (document.fonts) document.fonts.ready.the
 const drawTV = () => { deadline = Date.now() + S.left; document.body.dataset.phase = S.phase; paint((linked ? '' : '<div class="net">Phones are disconnected. Check the internet. You can keep playing on this screen.</div>') + tvScreens[S.phase]() + (S.paused && !/final|dare/.test(S.phase) ? `<div class="paused"><h1>Paused</h1>${btn('Resume', { do: 'pause' }, 'big', 'data-go')}</div>` : '')); fitAsk(); memes.soon(); };
 async function startTV() {
   role = 'tv'; document.body.className = 'tv'; clips.load(); memes.load();
-  let bank; try { bank = await (await fetch('prompts.json?v=13')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
+  let bank; try { bank = await (await fetch('prompts.json?v=14')).json(); } catch (e) { app.innerHTML = '<div class="home"><h1>Could not load the prompts</h1><p>Check the internet and reload this page.</p></div>'; return; }
   let net, link = () => { net && net.close(); net = openRoom(game.S.code, 'tv', m => { if (typeof m.from === 'string' && m.from !== 'tv') game.handle(m, m.from); }, ok => { if (ok !== linked || ok) { linked = ok; if (ok) net && net.send(game.view()); drawTV(); } }); };
   const upd = () => { S = game.view(); drawTV(); net && net.send(S); };
   game = new Game(bank, upd, ev => {

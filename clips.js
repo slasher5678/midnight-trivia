@@ -2,7 +2,7 @@
 // If YouTube can't load, the built-in crowd sounds in fx.js take over.
 const clips = (() => {
   const IDS = { wow: 'Xp2ROiFUZ6w', boo: 'kpwNjdEPz7E', loser: 'Tat5x-f-sKI' }, P = {};
-  const LIFT = 'xNjyG8S4_kI', CATS = { spin: 'ZHgyQGoeaB0', dance: '1jvqMJ379rc' };
+  const LIFT = 'xNjyG8S4_kI', CATS = { spin: 'ZHgyQGoeaB0', dance: '1jvqMJ379rc', newyear: 'iH1pVJiHiu0' };
   /* Lift music while people think. It sits in the picture slot on the question screen and stops whenever a clip plays. */
   // YouTube adds automatic captions to videos that start muted; take them off again
   const mum = p => { try { p.unloadModule('captions'); p.setOption('captions', 'track', {}); } catch (e) {} }, hush = p => [0, 400, 1200, 2500].forEach(t => setTimeout(mum, t, p));
