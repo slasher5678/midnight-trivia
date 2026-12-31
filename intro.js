@@ -4,7 +4,7 @@ const NOTES = ['Who painted the Mona Lisa?', 'How many hearts does an octopus ha
   'How many strings on a violin?', 'What does DNA stand for?', 'Who wrote Hamlet?', 'Which country invented pizza?', 'How long is a marathon?', "What's the smallest bone in the body?", 'Who played Jack in Titanic?',
   'Which ocean is the largest?', 'How many players in a cricket team?', 'What metal is liquid at room temperature?', 'Who was first on the Moon?', 'Which fruit has seeds on the outside?', "What's the tallest mountain?", 'Who directed Jaws?',
   'How many keys on a piano?', 'Which bird can fly backwards?', 'What is sushi wrapped in?', 'Who built the Taj Mahal?', 'Which city has the Colosseum?', "What's the fastest land animal?", 'How many rings on the Olympic flag?'];
-const PAPER = [['#f0566f', '#c81f3f', '#fff'], ['#2f7fee', '#1450b8', '#fff'], ['#f6cf55', '#d9a02a', '#14131a'], ['#7b3ff2', '#4a16ad', '#fff'], ['#5ccaa0', '#2f9d76', '#14131a'], ['#f5a0dc', '#d968b8', '#14131a']];
+const PAPER = [['#cdea79', '#9cc23c'], ['#f5c3dc', '#e07fb1'], ['#fbd05a', '#dc9f1f'], ['#9fd3f7', '#4f9fdb'], ['#ff935a', '#d95f22'], ['#c3adf7', '#8c6ae0']].map(p => [...p, '#1d1713']);
 let introRunning = null;
 
 function playIntro(short) {
@@ -26,7 +26,7 @@ function playIntro(short) {
       const out = block ? H / 2 + side * Math.max(Math.abs(dy) + s * .1, halfH + s * .52 + Math.random() * s * .2) : y;
       return { d, x, y, out, rot: pick([-18, -12, -8, -4, 5, 9, 14, 20]), on: false };
     });
-    const h = document.createElement('div'); h.className = 'name'; h.style.fontSize = (wide ? H * .225 : W * .2) + 'px'; h.innerHTML = '<b>Trivia</b><b>Trials</b>'; el.append(h);
+    const h = document.createElement('div'); h.className = 'name'; h.style.fontSize = (wide ? H * .25 : W * .2) + 'px'; h.innerHTML = '<b>Trivia</b><b>Trials</b>'; el.append(h);
     document.body.append(el);
     const pose = (o, open, k = 1) => { o.d.style.transform = `translate(${o.x - s / 2}px,${(open ? o.out : o.y) - s / 2}px) rotate(${o.rot}deg) scale(${k})`; };
     notes.forEach(o => { pose(o, false, 1.7); });
@@ -55,7 +55,7 @@ function playIntro(short) {
       b++;
     };
     // start on the beat once the lettering has loaded, or after a second regardless
-    const fonts = document.fonts ? Promise.all([document.fonts.load('40px "Dela Gothic One"', 'Trivia'), document.fonts.load('500 20px Rubik', 'Who?')]) : 0;
+    const fonts = document.fonts ? Promise.all([document.fonts.load('900 40px Archivo', 'Trivia'), document.fonts.load('700 20px Archivo', 'Who?')]) : 0;
     Promise.race([fonts, new Promise(r => setTimeout(r, 1000))]).catch(() => {}).then(() => {
       if (over_) return;
       t0 = performance.now(); timer = setInterval(() => { if (performance.now() >= t0 + b * beat) step(); }, 15);

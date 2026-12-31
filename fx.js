@@ -1,7 +1,7 @@
 // Fireworks and sound
 const fx = (() => {
   const cv = document.getElementById('fw'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cols = ['#ff6a5c', '#ffffff', '#ffc2d8', '#7fd4ff', '#ffe14d'];
+  const cols = ['#e23d5a', '#2469dd', '#f0b91f', '#7b3ff2', '#2fb584', '#ee7fcb'];
   let ps = [], run = false, ac;
   const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
   addEventListener('resize', size); size();
@@ -23,6 +23,7 @@ const fx = (() => {
     if (ps.length) requestAnimationFrame(step); else run = false;
   }
   let showTimer;
+  const clear = () => { clearInterval(showTimer); ps = []; g.clearRect(0, 0, cv.width, cv.height); };
   function show(sec) { clearInterval(showTimer); const end = Date.now() + sec * 1000; showTimer = setInterval(() => { burst(); if (Date.now() > end) clearInterval(showTimer); }, 420); burst(); }
   function tone(f, t, d, type = 'triangle', v = .16) {
     if (!ac || ac.state !== 'running') return;
@@ -42,5 +43,5 @@ const fx = (() => {
     wrong: () => { tone(220, 0, .3, 'sawtooth', .09); tone(165, .2, .5, 'sawtooth', .09); },
     win: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => tone(f, i * .15, .5)),
   };
-  return { burst, show, play };
+  return { burst, show, clear, play };
 })();
